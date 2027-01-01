@@ -32,6 +32,7 @@ python -m pytest
 ## Documentation
 
 - [Technical requirements and DO/DONT policy](docs/TECHNICAL_REQUIREMENTS.md)
+- [Prioritized implementation TODO roadmap](TODO.md)
 
 ## Development conventions
 
