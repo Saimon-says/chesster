@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1d232d">
     <title>Chesster — Game</title>
     <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-    <link rel="stylesheet" href="{{ url_for('static', filename='game.css') }}?v=20270106">
+    <link rel="stylesheet" href="{{ url_for('static', filename='game.css') }}?v=20270107">
 </head>
 <body>
     <div class="app-shell">
@@ -38,7 +38,7 @@
                             <span class="captured-pieces" id="black-captured" aria-label="Pieces captured by Black"></span>
                         </span>
                     </div>
-                    <time class="clock" aria-label="Black clock">10:00</time>
+                    <time class="clock" id="black-clock" aria-label="Black clock">10:00</time>
                 </div>
 
                 <div class="board-wrap">
@@ -54,7 +54,7 @@
                             <span class="captured-pieces" id="white-captured" aria-label="Pieces captured by White"></span>
                         </span>
                     </div>
-                    <time class="clock" aria-label="White clock">10:00</time>
+                    <time class="clock" id="white-clock" aria-label="White clock">10:00</time>
                 </div>
             </section>
 
@@ -80,6 +80,66 @@
         </main>
     </div>
 
+    <dialog class="new-game-dialog" id="new-game-dialog" aria-labelledby="new-game-title">
+        <form id="new-game-form">
+            <p class="dialog-eyebrow">Game setup</p>
+            <h2 id="new-game-title">New game</h2>
+
+            <div class="setup-grid">
+                <label>Mode
+                    <select id="setup-mode" name="mode">
+                        <option value="hot-seat">Hot-seat</option>
+                        <option value="engine">Play against Stockfish</option>
+                    </select>
+                </label>
+                <label>Starting side
+                    <select id="setup-color" name="human_color">
+                        <option value="white">White</option>
+                        <option value="black">Black</option>
+                    </select>
+                </label>
+                <label>White player
+                    <input id="setup-white-name" name="white_name" maxlength="40" value="White">
+                </label>
+                <label>Black player
+                    <input id="setup-black-name" name="black_name" maxlength="40" value="Black">
+                </label>
+                <label>Time
+                    <select id="setup-time" name="time_seconds">
+                        <option value="60">1 minute</option>
+                        <option value="180">3 minutes</option>
+                        <option value="300">5 minutes</option>
+                        <option value="600" selected>10 minutes</option>
+                        <option value="900">15 minutes</option>
+                    </select>
+                </label>
+                <label>Increment
+                    <select id="setup-increment" name="increment_seconds">
+                        <option value="0" selected>No increment</option>
+                        <option value="1">1 second</option>
+                        <option value="2">2 seconds</option>
+                        <option value="5">5 seconds</option>
+                        <option value="10">10 seconds</option>
+                    </select>
+                </label>
+                <label>Stockfish difficulty
+                    <select id="setup-difficulty" name="difficulty">
+                        <option value="3">Easy</option>
+                        <option value="5" selected>Medium</option>
+                        <option value="10">Hard</option>
+                        <option value="15">Expert</option>
+                    </select>
+                </label>
+            </div>
+
+            <label class="setup-check"><input id="setup-auto-flip" type="checkbox" checked> Auto-flip board after moves</label>
+            <div class="result-actions">
+                <button type="button" id="cancel-new-game" class="result-button secondary">Cancel</button>
+                <button type="submit" class="result-button primary">Start game</button>
+            </div>
+        </form>
+    </dialog>
+
     <dialog class="game-result" id="game-result" aria-labelledby="game-result-title">
         <div class="result-mark" aria-hidden="true">♛</div>
         <p class="result-eyebrow">Game completed</p>
@@ -92,6 +152,6 @@
         </div>
     </dialog>
 
-    <script src="{{ url_for('static', filename='hot-seat.js') }}?v=20270106" defer></script>
+    <script src="{{ url_for('static', filename='hot-seat.js') }}?v=20270107" defer></script>
 </body>
 </html>

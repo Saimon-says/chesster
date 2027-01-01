@@ -13,6 +13,8 @@ let replayIndex = null;
 let pointerDrag = null;
 let ignoreClickUntil = 0;
 let lastShownResult = null;
+let localClockSnapshot = null;
+let localClockStartedAt = null;
 
 function pieceMap(fen) {
     const map = {};
@@ -256,6 +258,7 @@ async function submitMove(from, to) {
     state = payload;
     replayIndex = state.positions?.length ? state.positions.length - 1 : null;
     if (autoFlip) boardFlipped = state.turn === 'black';
+    syncLocalClocks();
     showStatus(`Move played: ${payload.san}`);
     renderBoard();
     renderMoves();
@@ -267,12 +270,15 @@ async function loadGame() {
     const response = await fetch('/api/games/hot-seat');
     state = await response.json();
     state.players = {
-        white: {name: 'White', rating: '—'},
-        black: {name: 'Black', rating: '—'}
+        white: {name: state.white_name || 'White', rating: '—'},
+        black: {name: state.black_name || 'Black', rating: '—'}
     };
+    document.querySelector('#white-name').textContent = state.players.white.name;
+    document.querySelector('#black-name').textContent = state.players.black.name;
     selectedSquare = null;
     replayIndex = state.positions?.length ? state.positions.length - 1 : null;
     boardFlipped = autoFlip && state.turn === 'black';
+    syncLocalClocks();
     renderBoard();
     renderMoves();
     updateReplayButtons();
@@ -291,6 +297,7 @@ async function newGame() {
     selectedSquare = null;
     replayIndex = state.positions?.length ? state.positions.length - 1 : null;
     boardFlipped = autoFlip && state.turn === 'black';
+    syncLocalClocks();
     showStatus('New hot-seat game');
     renderBoard();
     renderMoves();
@@ -308,10 +315,8 @@ async function undoMove() {
     state = payload;
     replayIndex = state.positions?.length ? state.positions.length - 1 : null;
     if (autoFlip) boardFlipped = state.turn === 'black';
+    syncLocalClocks();
     showStatus(payload.accepted ? 'Move undone' : payload.reason);
-    renderBoard();
-    renderMoves();
-    updateReplayButtons();
 }
 
 function renderCapturedPieces() {
@@ -368,9 +373,99 @@ function closeGameResult() {
     if (dialog.open) dialog.close();
 }
 
+function formatClock(seconds) {
+    const total = Math.max(0, Math.ceil(seconds));
+    const hours = Math.floor(total / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    return hours > 0
+        ? `${hours}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+        : `${minutes}:${String(secs).padStart(2, '0')}`;
+}
+
+function syncLocalClocks() {
+    if (!state?.clocks) return;
+    localClockSnapshot = {...state.clocks};
+    localClockStartedAt = Date.now();
+    renderClocks();
+}
+
+function renderClocks() {
+    if (!localClockSnapshot) return;
+    const elapsed = localClockStartedAt ? (Date.now() - localClockStartedAt) / 1000 : 0;
+    const clocks = {...localClockSnapshot};
+    if (!state.game_over && replayIndex === (state.positions?.length ? state.positions.length - 1 : null)) {
+        clocks[state.active_clock] = Math.max(0, clocks[state.active_clock] - elapsed);
+    }
+
+    const whiteElement = document.querySelector('#white-clock');
+    const blackElement = document.querySelector('#black-clock');
+    if (whiteElement) {
+        whiteElement.textContent = formatClock(clocks.white);
+        whiteElement.classList.toggle('active-clock', state.active_clock === 'white' && !state.game_over);
+    }
+    if (blackElement) {
+        blackElement.textContent = formatClock(clocks.black);
+        blackElement.classList.toggle('active-clock', state.active_clock === 'black' && !state.game_over);
+    }
+}
+
+setInterval(renderClocks, 250);
+
 loadGame().then(() => {
-    document.querySelector('#new-game').addEventListener('click', newGame);
-    document.querySelector('#undo-move').addEventListener('click', undoMove);
+    document.querySelector('#new-game').addEventListener('click', () => {
+        document.querySelector('#new-game-dialog').showModal();
+    });
+
+    document.querySelector('#cancel-new-game').addEventListener('click', () => {
+        document.querySelector('#new-game-dialog').close();
+    });
+
+    document.querySelector('#new-game-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const setup = {
+            mode: form.get('mode'),
+            human_color: form.get('human_color'),
+            white_name: form.get('white_name').trim() || 'White',
+            black_name: form.get('black_name').trim() || 'Black',
+            time_seconds: Number(form.get('time_seconds')),
+            increment_seconds: Number(form.get('increment_seconds')),
+            difficulty: Number(form.get('difficulty')),
+        };
+        gameMode = setup.mode;
+        autoFlip = document.querySelector('#setup-auto-flip').checked;
+        localStorage.setItem('chesster-auto-flip', String(autoFlip));
+
+        const endpoint = setup.mode === 'engine' ? '/api/games/engine' : '/api/games/hot-seat';
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(setup),
+        });
+        if (!response.ok) {
+            showStatus('Unable to start configured game');
+            return;
+        }
+
+        state = await response.json();
+        state.players = {
+            white: {name: state.white_name || 'White', rating: '—'},
+            black: {name: state.black_name || 'Black', rating: '—'},
+        };
+        document.querySelector('#white-name').textContent = state.players.white.name;
+        document.querySelector('#black-name').textContent = state.players.black.name;
+        selectedSquare = null;
+        replayIndex = state.positions?.length ? state.positions.length - 1 : null;
+        boardFlipped = autoFlip && state.turn === 'black';
+        syncLocalClocks();
+        document.querySelector('#new-game-dialog').close();
+        showStatus(setup.mode === 'engine' ? 'Playing against Stockfish' : 'New hot-seat game');
+        renderBoard();
+        renderMoves();
+        updateReplayButtons();
+    });
+
     document.querySelector('#review-result').addEventListener('click', () => {
         closeGameResult();
         goToPosition(state.positions.length - 1);
@@ -396,25 +491,9 @@ loadGame().then(() => {
         boardFlipped = !boardFlipped;
         renderBoard();
     });
-    document.querySelector('#engine-game').addEventListener('click', async () => {
-        const response = await fetch('/api/games/engine', {method: 'POST'});
-        if (!response.ok) {
-            showStatus('Unable to start Stockfish game');
-            return;
-        }
-        state = await response.json();
-        state.players = {
-            white: {name: 'You', rating: '—'},
-            black: {name: 'Stockfish', rating: '—'}
-        };
-        gameMode = 'engine';
-        selectedSquare = null;
-        replayIndex = state.positions?.length ? state.positions.length - 1 : null;
-        boardFlipped = false;
-        showStatus('Playing against Stockfish');
-        renderBoard();
-        renderMoves();
-        updateReplayButtons();
+    document.querySelector('#engine-game').addEventListener('click', () => {
+        document.querySelector('#setup-mode').value = 'engine';
+        document.querySelector('#new-game-dialog').showModal();
     });
     document.querySelector('[data-nav="first"]').addEventListener('click', () => goToPosition(0));
     document.querySelector('[data-nav="previous"]').addEventListener('click', () => goToPosition(getCurrentReplayIndex() - 1));

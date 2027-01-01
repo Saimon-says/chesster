@@ -50,7 +50,16 @@ def register_routes(app):
 
     @app.post("/api/games/hot-seat")
     def create_hot_seat_game():
-        game = HotSeatGame()
+        payload = request.get_json(silent=True) or {}
+        game = HotSeatGame(
+            mode="hot-seat",
+            white_name=str(payload.get("white_name") or "White")[:40],
+            black_name=str(payload.get("black_name") or "Black")[:40],
+            time_seconds=payload.get("time_seconds", 600),
+            increment_seconds=payload.get("increment_seconds", 0),
+            human_color="both",
+            difficulty=payload.get("difficulty", 5),
+        )
         session["hot_seat_game"] = serialize_game(game)
         return jsonify(serialize_game(game)), 201
 
@@ -133,7 +142,19 @@ def register_routes(app):
 
     @app.post("/api/games/engine")
     def create_engine_game():
-        game = HotSeatGame()
+        payload = request.get_json(silent=True) or {}
+        human_color = payload.get("human_color", "white")
+        if human_color not in ("white", "black"):
+            human_color = "white"
+        game = HotSeatGame(
+            mode="engine",
+            white_name=str(payload.get("white_name") or "You")[:40],
+            black_name=str(payload.get("black_name") or "Stockfish")[:40],
+            human_color=human_color,
+            time_seconds=payload.get("time_seconds", 600),
+            increment_seconds=payload.get("increment_seconds", 0),
+            difficulty=payload.get("difficulty", 5),
+        )
         session["engine_game"] = serialize_game(game)
         return jsonify(serialize_game(game)), 201
 
@@ -159,7 +180,7 @@ def register_routes(app):
             return jsonify(human_result), 200
 
         try:
-            engine_move = find_engine_move(game.board)
+            engine_move = find_engine_move(game.board, difficulty=game.difficulty)
         except EngineUnavailableError as error:
             session["engine_game"] = serialize_game(game)
             return jsonify(

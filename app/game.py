@@ -1,3 +1,4 @@
+import time
 import chess
 
 
@@ -7,10 +8,22 @@ PIECE_VALUES = {"p": 1, "n": 3, "b": 3, "r": 5, "q": 9, "k": 0}
 class HotSeatGame:
     """Server-authoritative in-memory chess game for local hot-seat play."""
 
-    def __init__(self, fen=None, move_history=None, start_fen=None):
+    def __init__(self, fen=None, move_history=None, start_fen=None, mode="hot-seat",
+                 white_name="White", black_name="Black", human_color="white",
+                 time_seconds=600, increment_seconds=0, difficulty=5,
+                 clocks=None, last_move_at=None):
         self.board = chess.Board(fen) if fen else chess.Board()
         self.start_fen = start_fen or (fen or chess.Board().fen())
         self.move_history = list(move_history or [])
+        self.mode = mode
+        self.white_name = white_name
+        self.black_name = black_name
+        self.human_color = human_color
+        self.time_seconds = max(60, int(time_seconds))
+        self.increment_seconds = max(0, int(increment_seconds))
+        self.difficulty = max(1, min(20, int(difficulty)))
+        self.clocks = clocks or {"white": float(self.time_seconds), "black": float(self.time_seconds)}
+        self.last_move_at = last_move_at or time.time()
 
     def capture_summary(self, move_history=None):
         board = chess.Board(self.start_fen)
@@ -124,6 +137,14 @@ class HotSeatGame:
             "game_over": self.board.is_game_over(),
             "result": self.board.result() if self.board.is_game_over() else None,
             "moves": move_rows,
+            "mode": self.mode,
+            "white_name": self.white_name,
+            "black_name": self.black_name,
+            "human_color": self.human_color,
+            "time_seconds": self.time_seconds,
+            "increment_seconds": self.increment_seconds,
+            "difficulty": self.difficulty,
+            **self.clock_summary(),
             **self.game_summary(),
             "legal_destinations": self._legal_destinations(),
             "positions": self.position_history(),
@@ -153,8 +174,16 @@ class HotSeatGame:
             return {"accepted": False, "reason": "Illegal move"}
 
         chess_move = matching_moves[0]
+        moved_side = "white" if self.board.turn == chess.WHITE else "black"
+        elapsed = max(0.0, time.time() - self.last_move_at) if self.move_history else 0.0
+        remaining = self.clocks[moved_side] - elapsed
+        if remaining <= 0:
+            return {"accepted": False, "reason": "Time expired", "timeout": moved_side}
+
         san = self.board.san(chess_move)
         self.board.push(chess_move)
+        self.clocks[moved_side] = remaining + self.increment_seconds
+        self.last_move_at = time.time()
         self.move_history.append(san)
         return {"accepted": True, "san": san, **self.to_dict()}
 
@@ -179,6 +208,29 @@ class HotSeatGame:
     def _legal_destinations(self):
         return self._legal_destinations_for(self.board)
 
+    def clock_summary(self):
+        clocks = dict(self.clocks)
+        active = "white" if self.board.turn == chess.WHITE else "black"
+        if not self.board.is_game_over() and self.move_history:
+            elapsed = max(0.0, time.time() - self.last_move_at)
+            clocks[active] = max(0.0, clocks[active] - elapsed)
+
+        if clocks[active] <= 0:
+            winner = "black" if active == "white" else "white"
+            title = f"{winner.title()} wins"
+            return {
+                "clocks": clocks,
+                "active_clock": active,
+                "timeout": active,
+                "game_over": True,
+                "winner": winner,
+                "result_title": title,
+                "result_reason": "Time expired",
+                "result": "0-1" if active == "white" else "1-0",
+            }
+
+        return {"clocks": clocks, "active_clock": active, "timeout": None}
+
 
 def deserialize_game(session_data):
     if not session_data:
@@ -187,6 +239,15 @@ def deserialize_game(session_data):
         fen=session_data.get("fen"),
         move_history=session_data.get("move_history", []),
         start_fen=session_data.get("start_fen"),
+        mode=session_data.get("mode", "hot-seat"),
+        white_name=session_data.get("white_name", "White"),
+        black_name=session_data.get("black_name", "Black"),
+        human_color=session_data.get("human_color", "white"),
+        time_seconds=session_data.get("time_seconds", 600),
+        increment_seconds=session_data.get("increment_seconds", 0),
+        difficulty=session_data.get("difficulty", 5),
+        clocks=session_data.get("clocks"),
+        last_move_at=session_data.get("last_move_at"),
     )
 
 
@@ -194,4 +255,13 @@ def serialize_game(game):
     state = game.to_dict()
     state["move_history"] = game.move_history
     state["start_fen"] = game.start_fen
+    state["mode"] = game.mode
+    state["white_name"] = game.white_name
+    state["black_name"] = game.black_name
+    state["human_color"] = game.human_color
+    state["time_seconds"] = game.time_seconds
+    state["increment_seconds"] = game.increment_seconds
+    state["clocks"] = game.clocks
+    state["last_move_at"] = game.last_move_at
+    state["difficulty"] = game.difficulty
     return state

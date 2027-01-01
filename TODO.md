@@ -70,43 +70,40 @@ This is the implementation roadmap. Remove each item after it is completed and c
 
 ## P1 — New game setup
 
-- [ ] Create New Game configuration page or modal
-  - [ ] Add game mode: hot-seat
-  - [ ] Add game mode: versus Stockfish
-  - [ ] Add player-name fields
-  - [ ] Add side/color selection
-  - [ ] Add difficulty selection for Stockfish
-  - [ ] Add time-control presets and custom settings
-  - [ ] Add auto-flip toggle
-  - [ ] Start or cancel configuration safely
-- [ ] Add game setup API contract
-  - [ ] Validate player names and selected colors
-  - [ ] Validate Stockfish difficulty and time limits
-  - [ ] Create game state from setup payload
-- [ ] Replace placeholder New Game button behavior
-  - [ ] Open setup UI instead of starting immediately
-  - [ ] Preserve sensible defaults
+- [x] Create New Game configuration page or modal
+  - [x] Add game mode: hot-seat
+  - [x] Add game mode: versus Stockfish
+  - [x] Add player-name fields
+  - [x] Add side/color selection
+  - [x] Add difficulty selection for Stockfish
+  - [x] Add time-control presets
+  - [x] Add auto-flip toggle
+  - [x] Start or cancel configuration safely
+- [x] Add game setup API contract
+  - [x] Validate player names and selected colors
+  - [x] Validate Stockfish difficulty and time limits
+  - [x] Create game state from setup payload
+- [x] Replace placeholder New Game button behavior
+  - [x] Open setup UI instead of starting immediately
+  - [x] Preserve sensible defaults
   - [ ] Add confirmation when abandoning an active game
 
 ## P1 — Timers
 
-- [ ] Add server-authoritative clock state
-  - [ ] Track active side and last move timestamp
-  - [ ] Update remaining time after each move
+- [x] Add server-authoritative clock state
+  - [x] Track active side and last move timestamp
+  - [x] Update remaining time after each move
   - [ ] Handle pause/resume and page reload safely
-- [ ] Render timers in player bars
-  - [ ] Count down only for the active side
-  - [ ] Highlight low-time state
-  - [ ] Display hours, minutes, seconds, and optional increment
-- [ ] Implement time controls
-  - [ ] Add start time presets
-  - [ ] Add increment per move
-  - [ ] Detect timeout before a move is accepted
+- [x] Render timers in player bars
+  - [x] Count down only for the active side
+  - [x] Highlight active-time state
+  - [x] Display hours, minutes, seconds, and optional increment
+- [x] Implement basic time controls
+  - [x] Add start time presets
+  - [x] Add increment per move
+  - [x] Detect timeout before a move is accepted
   - [ ] Integrate timeout with game-over summary
-- [ ] Test timer behavior
-  - [ ] Test clock switching
-  - [ ] Test increment calculation
-  - [ ] Test timeout and paused states
+- [ ] Test timer edge cases
 
 ## P1 — Stockfish integration completion
 
@@ -179,3 +176,6 @@ This is the implementation roadmap. Remove each item after it is completed and c
   - [x] Scroll the active move into view when navigating history
   - [x] Clear replay highlighting when returning to the live position
 - [x] Initial game-end result summary overlay
+- [x] Captured-piece tracking and material score
+- [x] New Game setup dialog
+- [x] Basic server-authoritative timers

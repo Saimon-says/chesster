@@ -155,3 +155,11 @@ This shape may expand for engine and online multiplayer modes. Response payloads
 - Review Moves closes the result overlay and remains in replay mode.
 - New Game closes the overlay and starts the selected game mode again.
 - Resignation and timeout outcomes require separate implementation and must not be inferred only from board state.
+
+## New Game setup and timers
+
+- New Game opens a setup dialog instead of creating an immediate game.
+- Setup supports hot-seat or Stockfish mode, player names, selected side, time preset, increment, Stockfish difficulty, and auto-flip.
+- Server setup state must validate names, colors, difficulty, time, and increment limits.
+- Clocks track the active side, deduct elapsed time, and add increment after accepted moves.
+- A move is rejected when the active side is out of time.

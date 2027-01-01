@@ -167,8 +167,8 @@ def test_page_has_one_navigation_and_board_perimeter():
     assert page.data.count(b'aria-label="Game and move navigation"') == 1
     assert b'<nav' not in page.data
     assert page.data.count(b'class="navigation"') == 1
-    assert b'game.css?v=20270106' in page.data
-    assert b'hot-seat.js?v=20270106' in page.data
+    assert b'game.css?v=20270107' in page.data
+    assert b'hot-seat.js?v=20270107' in page.data
     assert css.status_code == 200
     assert b"board-wrap" in css.data
     assert b"border: 1px solid #6f94ad" in css.data
@@ -223,8 +223,8 @@ def test_page_renders_no_nav_elements():
     assert response.status_code == 200
     assert b'<nav' not in response.data
     assert response.data.count(b'class="navigation"') == 1
-    assert b'game.css?v=20270106' in response.data
-    assert b'hot-seat.js?v=20270106' in response.data
+    assert b'game.css?v=20270107' in response.data
+    assert b'hot-seat.js?v=20270107' in response.data
 
 
 def test_replay_navigation_handlers_cover_all_directions():
@@ -320,3 +320,38 @@ def test_page_includes_game_result_dialog():
     assert b'id="new-result"' in page.data
     assert css.status_code == 200
     assert b".game-result" in css.data
+
+
+def test_hot_seat_setup_names_time_increment_and_difficulty():
+    app = create_app({"TESTING": True})
+    client = app.test_client()
+
+    response = client.post("/api/games/hot-seat", json={
+        "white_name": "Alice",
+        "black_name": "Bob",
+        "time_seconds": 300,
+        "increment_seconds": 5,
+        "difficulty": 10,
+    })
+
+    assert response.status_code == 201
+    payload = response.get_json()
+    assert payload["white_name"] == "Alice"
+    assert payload["black_name"] == "Bob"
+    assert payload["time_seconds"] == 300
+    assert payload["increment_seconds"] == 5
+    assert payload["difficulty"] == 10
+    assert payload["clocks"] == {"white": 300.0, "black": 300.0}
+
+
+def test_page_includes_new_game_setup_dialog():
+    app = create_app({"TESTING": True})
+
+    page = app.test_client().get("/")
+
+    assert page.status_code == 200
+    assert b'id="new-game-dialog"' in page.data
+    assert b'id="setup-mode"' in page.data
+    assert b'id="setup-time"' in page.data
+    assert b'id="setup-increment"' in page.data
+    assert b'id="setup-difficulty"' in page.data
