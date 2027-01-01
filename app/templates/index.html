@@ -3,12 +3,72 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Chesster</title>
+    <meta name="theme-color" content="#1d232d">
+    <title>Chesster — Game</title>
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ url_for('static', filename='game.css') }}">
 </head>
 <body>
-    <main>
-        <h1>Chesster</h1>
-        <p>Initial Flask application baseline.</p>
-    </main>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand" aria-label="Chesster">
+                <span class="brand-mark" aria-hidden="true">♞</span>
+                <span>Chesster</span>
+            </div>
+            <nav class="top-actions" aria-label="Game actions">
+                <button class="icon-button" type="button" aria-label="Settings">⚙</button>
+                <button class="icon-button" type="button" aria-label="New game">＋</button>
+            </nav>
+        </header>
+
+        <main class="game-layout">
+            <section class="board-column" aria-label="Chess game">
+                <div class="player-bar">
+                    <div class="player">
+                        <span class="avatar" aria-hidden="true">♞</span>
+                        <span>
+                            <span class="player-name" id="black-name">Black</span>
+                            <span class="player-rating"><span id="black-rating">—</span> rating</span>
+                        </span>
+                    </div>
+                    <time class="clock" aria-label="Black clock">10:00</time>
+                </div>
+
+                <div class="board-wrap">
+                    <div class="board" id="board" role="grid" aria-label="Chess board"></div>
+                </div>
+
+                <div class="player-bar">
+                    <div class="player">
+                        <span class="avatar" aria-hidden="true">♟</span>
+                        <span>
+                            <span class="player-name" id="white-name">White</span>
+                            <span class="player-rating"><span id="white-rating">—</span> rating</span>
+                        </span>
+                    </div>
+                    <time class="clock" aria-label="White clock">10:00</time>
+                </div>
+            </section>
+
+            <aside class="side-panel" aria-label="Game information">
+                <div class="panel-tabs" role="tablist">
+                    <button class="panel-tab active" type="button" role="tab" aria-selected="true">Moves</button>
+                    <button class="panel-tab" type="button" role="tab" aria-selected="false">Info</button>
+                    <button class="panel-tab" type="button" role="tab" aria-selected="false">Analysis</button>
+                </div>
+
+                <div class="move-log" id="move-log" aria-label="Move log"></div>
+
+                <nav class="navigation" aria-label="Move navigation">
+                    <button class="nav-button" type="button" data-nav="first" aria-label="First move">|◀</button>
+                    <button class="nav-button" type="button" data-nav="previous" aria-label="Previous move">◀</button>
+                    <button class="nav-button primary" type="button" data-nav="next" aria-label="Next move">▶</button>
+                    <button class="nav-button" type="button" data-nav="last" aria-label="Last move">▶|</button>
+                </nav>
+            </aside>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='game.js') }}" defer></script>
 </body>
 </html>
