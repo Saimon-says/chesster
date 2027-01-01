@@ -10,6 +10,8 @@ let boardFlipped = false;
 let autoFlip = true;
 let gameMode = 'hot-seat';
 let replayIndex = null;
+let pointerDrag = null;
+let ignoreClickUntil = 0;
 
 function pieceMap(fen) {
     const map = {};
@@ -71,23 +73,13 @@ function renderBoard() {
                 const element = document.createElement('span');
                 element.className = `piece ${piece === piece.toUpperCase() ? 'white' : 'black'}`;
                 element.textContent = PIECES[piece];
-                element.draggable = true;
+                element.draggable = false;
                 element.dataset.square = squareName;
                 element.setAttribute('aria-label', `${piece === piece.toUpperCase() ? 'White' : 'Black'} piece on ${squareName}`);
-                element.addEventListener('dragstart', (event) => {
-                    if (replayIndex !== null && replayIndex !== state.positions.length - 1) {
-                        event.preventDefault();
-                        showStatus('Use Last move to return to live play');
-                        return;
-                    }
-                    selectedSquare = squareName;
-                    event.dataTransfer.effectAllowed = 'move';
-                    event.dataTransfer.setData('text/plain', squareName);
-                    element.classList.add('dragging');
-                });
-                element.addEventListener('dragend', () => {
-                    element.classList.remove('dragging');
-                });
+                element.addEventListener('pointerdown', (event) => beginPointerDrag(event, squareName, element));
+                element.addEventListener('pointermove', movePointerDrag);
+                element.addEventListener('pointerup', endPointerDrag);
+                element.addEventListener('pointercancel', cancelPointerDrag);
                 square.append(element);
             }
 
@@ -97,15 +89,6 @@ function renderBoard() {
                     event.preventDefault();
                     handleSquareClick(squareName);
                 }
-            });
-            square.addEventListener('dragover', (event) => {
-                event.preventDefault();
-                event.dataTransfer.dropEffect = 'move';
-            });
-            square.addEventListener('drop', (event) => {
-                event.preventDefault();
-                const source = event.dataTransfer.getData('text/plain');
-                if (source) submitMove(source, squareName);
             });
             board.append(square);
         });
@@ -124,6 +107,7 @@ function displayedPosition() {
 }
 
 function handleSquareClick(squareName) {
+    if (Date.now() < ignoreClickUntil) return;
     if (replayIndex !== null && replayIndex !== state.positions.length - 1) {
         showStatus('Use Last move to return to live play');
         return;
@@ -356,3 +340,69 @@ loadGame().then(() => {
     updateReplayButtons();
     renderBoard();
 }).catch((error) => showStatus(error.message));
+
+function beginPointerDrag(event, squareName, element) {
+    if (replayIndex !== null && replayIndex !== state.positions.length - 1) {
+        showStatus('Use Last move to return to live play');
+        return;
+    }
+
+    const piece = pieceMap(state.fen)[squareName];
+    if (!piece) return;
+    const belongsToTurn = state.turn === 'white'
+        ? piece === piece.toUpperCase()
+        : piece === piece.toLowerCase();
+    if (!belongsToTurn) return;
+
+    event.preventDefault();
+    element.setPointerCapture(event.pointerId);
+    pointerDrag = {
+        pointerId: event.pointerId,
+        from: squareName,
+        element,
+        startX: event.clientX,
+        startY: event.clientY,
+        moved: false,
+    };
+    element.classList.add('dragging');
+}
+
+function movePointerDrag(event) {
+    if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
+    const dx = event.clientX - pointerDrag.startX;
+    const dy = event.clientY - pointerDrag.startY;
+    if (Math.abs(dx) + Math.abs(dy) > 6) pointerDrag.moved = true;
+    if (pointerDrag.moved) {
+        pointerDrag.element.style.transform = `translate(${dx}px, ${dy}px)`;
+        pointerDrag.element.style.zIndex = '20';
+    }
+}
+
+function endPointerDrag(event) {
+    if (!pointerDrag || event.pointerId !== pointerDrag.pointerId) return;
+
+    const drag = pointerDrag;
+    pointerDrag = null;
+    drag.element.style.transform = '';
+    drag.element.style.zIndex = '';
+    drag.element.classList.remove('dragging');
+
+    if (!drag.moved) return;
+
+    ignoreClickUntil = Date.now() + 400;
+    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.square');
+    if (target && target.dataset.square !== drag.from) {
+        submitMove(drag.from, target.dataset.square);
+    } else {
+        selectedSquare = null;
+        renderBoard();
+    }
+}
+
+function cancelPointerDrag() {
+    if (!pointerDrag) return;
+    pointerDrag.element.style.transform = '';
+    pointerDrag.element.style.zIndex = '';
+    pointerDrag.element.classList.remove('dragging');
+    pointerDrag = null;
+}

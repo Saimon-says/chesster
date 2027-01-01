@@ -257,7 +257,7 @@ body {
     border: 5px solid rgb(32 37 43 / 28%);
     border-radius: 50%;
 }
-.square .piece { pointer-events: none; cursor: grab; }
+.square .piece { cursor: grab; touch-action: none; }
 .square .piece.dragging { opacity: 0.55; cursor: grabbing; }
 .game-status {
     margin: 0;

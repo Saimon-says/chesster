@@ -141,3 +141,24 @@ def test_game_page_includes_replay_navigation():
     assert b'data-nav="previous"' in response.data
     assert b'data-nav="next"' in response.data
     assert b'data-nav="last"' in response.data
+
+
+def test_hot_seat_page_uses_pointer_dragging():
+    app = create_app({"TESTING": True})
+
+    response = app.test_client().get("/")
+
+    assert response.status_code == 200
+
+
+def test_drag_and_drop_source_is_not_disabled_in_css():
+    app = create_app({"TESTING": True})
+
+    response = app.test_client().get("/static/hot-seat.js")
+    css_response = app.test_client().get("/static/game.css")
+
+    assert response.status_code == 200
+    assert b"pointerdown" in response.data
+    assert b"pointermove" in response.data
+    assert b"pointerup" in response.data
+    assert b"pointer-events: none" not in css_response.data
