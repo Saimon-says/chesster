@@ -123,3 +123,10 @@ This shape may expand for engine and online multiplayer modes. Response payloads
 - Set `STOCKFISH_PATH` to the absolute path of a compatible engine executable.
 - If the setting is missing or invalid, the server returns HTTP 503 with an actionable configuration message.
 - Engine move generation must remain server-side and must validate the resulting move through `python-chess` state.
+
+## Board interactions
+
+- Both click-to-place and native drag-and-drop are supported.
+- The move log and first/previous/next/last controls expose server-recorded position snapshots.
+- Replay views are read-only until the Last move control returns to live play.
+- Illegal drag or click destinations never mutate server state.

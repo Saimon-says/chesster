@@ -112,3 +112,32 @@ def test_game_page_includes_stockfish_control():
 
     assert response.status_code == 200
     assert b'id="engine-game"' in response.data
+
+
+def test_hot_seat_state_includes_replay_positions():
+    app = create_app({"TESTING": True})
+    client = app.test_client()
+    client.post("/api/games/hot-seat")
+    client.post("/api/games/hot-seat/moves", json={"from": "e2", "to": "e4"})
+    client.post("/api/games/hot-seat/moves", json={"from": "e7", "to": "e5"})
+
+    response = client.get("/api/games/hot-seat")
+
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert len(payload["positions"]) == 3
+    assert payload["positions"][0]["ply"] == 0
+    assert payload["positions"][1]["san"] == "e4"
+    assert payload["positions"][2]["san"] == "e5"
+
+
+def test_game_page_includes_replay_navigation():
+    app = create_app({"TESTING": True})
+
+    response = app.test_client().get("/")
+
+    assert response.status_code == 200
+    assert b'data-nav="first"' in response.data
+    assert b'data-nav="previous"' in response.data
+    assert b'data-nav="next"' in response.data
+    assert b'data-nav="last"' in response.data

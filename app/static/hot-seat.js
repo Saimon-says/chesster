@@ -9,6 +9,7 @@ let selectedSquare = null;
 let boardFlipped = false;
 let autoFlip = true;
 let gameMode = 'hot-seat';
+let replayIndex = null;
 
 function pieceMap(fen) {
     const map = {};
@@ -27,7 +28,8 @@ function pieceMap(fen) {
 
 function renderBoard() {
     const board = document.querySelector('#board');
-    const pieces = pieceMap(state.fen);
+    const position = displayedPosition();
+    const pieces = pieceMap(position.fen);
     board.replaceChildren();
 
     const ranks = boardFlipped ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
@@ -60,7 +62,7 @@ function renderBoard() {
             }
 
             if (selectedSquare === squareName) square.classList.add('selected');
-            if (selectedSquare && state.legal_destinations[selectedSquare]?.includes(squareName)) {
+            if (selectedSquare && position.legal_destinations[selectedSquare]?.includes(squareName)) {
                 square.classList.add(pieces[squareName] ? 'capture-hint' : 'move-hint');
             }
 
@@ -73,10 +75,18 @@ function renderBoard() {
                 element.dataset.square = squareName;
                 element.setAttribute('aria-label', `${piece === piece.toUpperCase() ? 'White' : 'Black'} piece on ${squareName}`);
                 element.addEventListener('dragstart', (event) => {
+                    if (replayIndex !== null && replayIndex !== state.positions.length - 1) {
+                        event.preventDefault();
+                        showStatus('Use Last move to return to live play');
+                        return;
+                    }
                     selectedSquare = squareName;
                     event.dataTransfer.effectAllowed = 'move';
                     event.dataTransfer.setData('text/plain', squareName);
-                    renderBoard();
+                    element.classList.add('dragging');
+                });
+                element.addEventListener('dragend', () => {
+                    element.classList.remove('dragging');
                 });
                 square.append(element);
             }
@@ -102,7 +112,23 @@ function renderBoard() {
     });
 }
 
+function displayedPosition() {
+    if (replayIndex !== null && state.positions) {
+        return state.positions[replayIndex];
+    }
+    return {
+        fen: state.fen,
+        turn: state.turn,
+        legal_destinations: state.legal_destinations,
+    };
+}
+
 function handleSquareClick(squareName) {
+    if (replayIndex !== null && replayIndex !== state.positions.length - 1) {
+        showStatus('Use Last move to return to live play');
+        return;
+    }
+
     const pieces = pieceMap(state.fen);
 
     if (!selectedSquare) {
@@ -124,7 +150,7 @@ function handleSquareClick(squareName) {
         return;
     }
 
-    if (state.legal_destinations[selectedSquare]?.includes(squareName)) {
+    if (displayedPosition().legal_destinations[selectedSquare]?.includes(squareName)) {
         submitMove(selectedSquare, squareName);
     } else {
         const piece = pieces[squareName];
@@ -143,10 +169,61 @@ function renderMoves() {
     state.moves.forEach((row) => {
         const rowElement = document.createElement('div');
         rowElement.className = 'move-row';
-        rowElement.innerHTML = `<span class="move-number">${row.number}.</span><span class="move">${row.white}</span><span class="move">${row.black || ''}</span>`;
+
+        const number = document.createElement('span');
+        number.className = 'move-number';
+        number.textContent = `${row.number}.`;
+
+        const white = document.createElement('span');
+        white.className = 'move';
+        white.append(createMoveButton(row.white, (row.number - 1) * 2 + 1));
+
+        const black = document.createElement('span');
+        black.className = 'move';
+        if (row.black) black.append(createMoveButton(row.black, row.number * 2));
+
+        rowElement.append(number, white, black);
         log.append(rowElement);
     });
     log.scrollTop = log.scrollHeight;
+}
+
+function createMoveButton(san, ply) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = san;
+    if (replayIndex === ply) button.classList.add('active');
+    button.addEventListener('click', () => goToPosition(ply));
+    return button;
+}
+
+function goToPosition(ply) {
+    if (!state.positions?.length) return;
+    replayIndex = Math.max(0, Math.min(ply, state.positions.length - 1));
+    selectedSquare = null;
+    showStatus(replayIndex === state.positions.length - 1
+        ? 'Live position'
+        : `Viewing move ${replayIndex} of ${state.positions.length - 1}`);
+    renderBoard();
+    renderMoves();
+    updateReplayButtons();
+}
+
+function updateReplayButtons() {
+    const lastIndex = state.positions?.length ? state.positions.length - 1 : 0;
+    const current = replayIndex ?? lastIndex;
+    document.querySelectorAll('[data-nav]').forEach((button) => {
+        const action = button.dataset.nav;
+        button.disabled = action === 'first'
+            ? current === 0
+            : action === 'previous'
+                ? current === 0
+                : action === 'next'
+                    ? current === lastIndex
+                    : action === 'last'
+                        ? current === lastIndex
+                        : false;
+    });
 }
 
 async function submitMove(from, to) {
@@ -174,7 +251,9 @@ async function submitMove(from, to) {
     }
 
     selectedSquare = null;
+    replayIndex = null;
     state = payload;
+    replayIndex = state.positions?.length ? state.positions.length - 1 : null;
     if (autoFlip) boardFlipped = state.turn === 'black';
     showStatus(`Move played: ${payload.san}`);
     renderBoard();
@@ -189,6 +268,7 @@ async function loadGame() {
         black: {name: 'Black', rating: '—'}
     };
     selectedSquare = null;
+    replayIndex = state.positions?.length ? state.positions.length - 1 : null;
     boardFlipped = autoFlip && state.turn === 'black';
     renderBoard();
     renderMoves();
@@ -203,6 +283,7 @@ async function newGame() {
         black: {name: 'Black', rating: '—'}
     };
     selectedSquare = null;
+    replayIndex = state.positions?.length ? state.positions.length - 1 : null;
     boardFlipped = autoFlip && state.turn === 'black';
     showStatus('New hot-seat game');
     renderBoard();
@@ -216,8 +297,9 @@ async function undoMove() {
     const response = await fetch(endpoint, {method: 'POST'});
     const payload = await response.json();
     payload.players = state.players;
-    state = payload;
     selectedSquare = null;
+    state = payload;
+    replayIndex = state.positions?.length ? state.positions.length - 1 : null;
     if (autoFlip) boardFlipped = state.turn === 'black';
     showStatus(payload.accepted ? 'Move undone' : payload.reason);
     renderBoard();
@@ -261,10 +343,16 @@ loadGame().then(() => {
         };
         gameMode = 'engine';
         selectedSquare = null;
+        replayIndex = state.positions?.length ? state.positions.length - 1 : null;
         boardFlipped = false;
         showStatus('Playing against Stockfish');
         renderBoard();
         renderMoves();
     });
+    document.querySelector('[data-nav="first"]').addEventListener('click', () => goToPosition(0));
+    document.querySelector('[data-nav="previous"]').addEventListener('click', () => goToPosition((replayIndex ?? state.positions.length - 1) - 1));
+    document.querySelector('[data-nav="next"]').addEventListener('click', () => goToPosition((replayIndex ?? state.positions.length - 1) + 1));
+    document.querySelector('[data-nav="last"]').addEventListener('click', () => goToPosition(state.positions.length - 1));
+    updateReplayButtons();
     renderBoard();
 }).catch((error) => showStatus(error.message));

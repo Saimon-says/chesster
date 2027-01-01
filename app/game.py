@@ -8,6 +8,28 @@ class HotSeatGame:
         self.board = chess.Board(fen) if fen else chess.Board()
         self.move_history = list(move_history or [])
 
+    def position_history(self):
+        board = chess.Board()
+        positions = [{
+            "ply": 0,
+            "fen": board.fen(),
+            "san": None,
+            "turn": "white",
+            "legal_destinations": self._legal_destinations_for(board),
+        }]
+
+        for ply, san in enumerate(self.move_history, start=1):
+            move = board.parse_san(san)
+            board.push(move)
+            positions.append({
+                "ply": ply,
+                "fen": board.fen(),
+                "san": san,
+                "turn": "white" if board.turn == chess.WHITE else "black",
+                "legal_destinations": self._legal_destinations_for(board),
+            })
+        return positions
+
     def to_dict(self):
         move_rows = []
         for index in range(0, len(self.move_history), 2):
@@ -25,14 +47,8 @@ class HotSeatGame:
             "result": self.board.result() if self.board.is_game_over() else None,
             "moves": move_rows,
             "legal_destinations": self._legal_destinations(),
+            "positions": self.position_history(),
         }
-
-    def _legal_destinations(self):
-        destinations = {}
-        for move in self.board.legal_moves:
-            from_square = chess.square_name(move.from_square)
-            destinations.setdefault(from_square, []).append(chess.square_name(move.to_square))
-        return destinations
 
     def move(self, from_square, to_square, promotion=None):
         try:
@@ -72,6 +88,16 @@ class HotSeatGame:
             move = self.board.parse_san(san)
             self.board.push(move)
         return {"accepted": True, **self.to_dict()}
+
+    def _legal_destinations_for(self, board):
+        destinations = {}
+        for move in board.legal_moves:
+            from_square = chess.square_name(move.from_square)
+            destinations.setdefault(from_square, []).append(chess.square_name(move.to_square))
+        return destinations
+
+    def _legal_destinations(self):
+        return self._legal_destinations_for(self.board)
 
 
 def deserialize_game(session_data):
