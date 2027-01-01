@@ -16,6 +16,8 @@ let lastShownResult = null;
 let localClockSnapshot = null;
 let localClockStartedAt = null;
 
+const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
 function pieceMap(fen) {
     const map = {};
     fen.split(' ')[0].split('/').forEach((row, rowIndex) => {
@@ -34,7 +36,7 @@ function pieceMap(fen) {
 function renderBoard() {
     const board = document.querySelector('#board');
     const position = displayedPosition();
-    const pieces = pieceMap(position.fen);
+    const pieces = pieceMap(position?.fen || INITIAL_FEN);
     board.replaceChildren();
 
     const ranks = boardFlipped ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
@@ -267,8 +269,27 @@ async function submitMove(from, to) {
 }
 
 async function loadGame() {
-    const response = await fetch('/api/games/hot-seat');
-    state = await response.json();
+    let response;
+    try {
+        response = await fetch('/api/games/hot-seat');
+        if (!response.ok) throw new Error('Unable to load hot-seat game');
+        state = await response.json();
+    } catch (error) {
+        state = {
+            fen: INITIAL_FEN,
+            turn: 'white',
+            move_history: [],
+            moves: [],
+            positions: [{ply: 0, fen: INITIAL_FEN, san: null, turn: 'white', legal_destinations: {}}],
+            legal_destinations: {},
+            captured_by_white: [],
+            captured_by_black: [],
+            material: {white: 0, black: 0, advantage_white: 0, advantage_black: 0},
+            clocks: {white: 600, black: 600},
+            active_clock: 'white',
+            game_over: false,
+        };
+    }
     state.players = {
         white: {name: state.white_name || 'White', rating: '—'},
         black: {name: state.black_name || 'Black', rating: '—'}

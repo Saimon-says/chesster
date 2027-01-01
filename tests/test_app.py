@@ -167,8 +167,8 @@ def test_page_has_one_navigation_and_board_perimeter():
     assert page.data.count(b'aria-label="Game and move navigation"') == 1
     assert b'<nav' not in page.data
     assert page.data.count(b'class="navigation"') == 1
-    assert b'game.css?v=20270107' in page.data
-    assert b'hot-seat.js?v=20270107' in page.data
+    assert b'game.css?v=20270108' in page.data
+    assert b'hot-seat.js?v=20270108' in page.data
     assert css.status_code == 200
     assert b"board-wrap" in css.data
     assert b"border: 1px solid #6f94ad" in css.data
@@ -223,8 +223,8 @@ def test_page_renders_no_nav_elements():
     assert response.status_code == 200
     assert b'<nav' not in response.data
     assert response.data.count(b'class="navigation"') == 1
-    assert b'game.css?v=20270107' in response.data
-    assert b'hot-seat.js?v=20270107' in response.data
+    assert b'game.css?v=20270108' in response.data
+    assert b'hot-seat.js?v=20270108' in response.data
 
 
 def test_replay_navigation_handlers_cover_all_directions():
@@ -355,3 +355,14 @@ def test_page_includes_new_game_setup_dialog():
     assert b'id="setup-time"' in page.data
     assert b'id="setup-increment"' in page.data
     assert b'id="setup-difficulty"' in page.data
+
+
+def test_hot_seat_script_has_initial_fen_fallback():
+    app = create_app({"TESTING": True})
+
+    response = app.test_client().get("/static/hot-seat.js")
+
+    assert response.status_code == 200
+    assert b"INITIAL_FEN" in response.data
+    assert b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR" in response.data
+    assert b"Unable to load hot-seat game" in response.data
