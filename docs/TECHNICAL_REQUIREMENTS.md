@@ -139,3 +139,11 @@ This shape may expand for engine and online multiplayer modes. Response payloads
 - The browser tab icon must use the blue board palette.
 - Desktop boards must fit available viewport height and leave room for player bars and side controls.
 - Narrow layouts must use the full board width and move the history panel below the board.
+
+## Captures and replay position
+
+- Captured pieces are derived server-side from move history.
+- White and Black capture lists and material values must remain in API state.
+- Player bars display captured pieces and positive material advantage only.
+- Replay snapshots include cumulative capture state for each ply.
+- The move list highlights the active ply and scrolls it into view during replay navigation.

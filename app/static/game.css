@@ -225,11 +225,19 @@ body {
     color: #4d545d;
 }
 
-.move-row.current { background: #dfe5e8; }
+.move-row.current {
+    background: #cfe1ef;
+    box-shadow: inset 3px 0 0 var(--accent);
+}
 .move-number { color: #959da5; }
 .move { font-weight: 750; }
 .move button { border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
-.move button.active { color: var(--accent-dark); }
+.move button.active {
+    color: white;
+    padding: 4px 7px;
+    border-radius: 5px;
+    background: var(--accent);
+}
 
 .navigation {
     display: grid;
@@ -301,6 +309,17 @@ body {
     width: 16px;
     height: 16px;
     accent-color: var(--accent);
+}
+
+.captured-pieces {
+    display: block;
+    min-height: 18px;
+    margin-top: 2px;
+    color: #596777;
+    font-family: "Segoe UI Symbol", "Noto Sans Symbols 2", serif;
+    font-size: 15px;
+    letter-spacing: 1px;
+    white-space: nowrap;
 }
 
 @media (max-width: 900px) {

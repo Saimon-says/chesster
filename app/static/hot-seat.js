@@ -93,6 +93,7 @@ function renderBoard() {
             board.append(square);
         });
     });
+    renderCapturedPieces();
 }
 
 function displayedPosition() {
@@ -166,10 +167,18 @@ function renderMoves() {
         black.className = 'move';
         if (row.black) black.append(createMoveButton(row.black, row.number * 2));
 
+        const rowPly = (row.number - 1) * 2;
+        if (replayIndex === rowPly + 1 || replayIndex === rowPly + 2) {
+            rowElement.classList.add('current');
+        }
+
         rowElement.append(number, white, black);
         log.append(rowElement);
     });
     log.scrollTop = log.scrollHeight;
+    requestAnimationFrame(() => {
+        log.querySelector('.move-row.current')?.scrollIntoView({block: 'nearest'});
+    });
 }
 
 function createMoveButton(san, ply) {
@@ -298,6 +307,32 @@ async function undoMove() {
     renderBoard();
     renderMoves();
     updateReplayButtons();
+}
+
+function renderCapturedPieces() {
+    if (!state) return;
+
+    const position = replayIndex !== null && state.positions
+        ? state.positions[replayIndex]
+        : state;
+    const whiteElement = document.querySelector('#white-captured');
+    const blackElement = document.querySelector('#black-captured');
+    const whitePieces = position.captured_by_white || [];
+    const blackPieces = position.captured_by_black || [];
+
+    const pieceText = (pieces, capturedAsWhite) => pieces.map((piece) => {
+        const symbol = PIECES[capturedAsWhite ? piece.toUpperCase() : piece];
+        return symbol || '';
+    }).join(' ');
+
+    const whiteAdvantage = position.material?.advantage_white || 0;
+    const blackAdvantage = position.material?.advantage_black || 0;
+    whiteElement.textContent = pieceText(whitePieces, false);
+    blackElement.textContent = pieceText(blackPieces, true);
+    if (whiteAdvantage > 0) whiteElement.textContent += ` +${whiteAdvantage}`;
+    if (blackAdvantage > 0) blackElement.textContent += ` +${blackAdvantage}`;
+    whiteElement.title = `White captured material: ${position.material?.white || 0}`;
+    blackElement.title = `Black captured material: ${position.material?.black || 0}`;
 }
 
 function showStatus(message) {

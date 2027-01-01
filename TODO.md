@@ -41,17 +41,17 @@ This is the implementation roadmap. Remove each item after it is completed and c
 
 ## P1 — Captured pieces and material score
 
-- [ ] Add captured-piece tracking to game state
-  - [ ] Detect captures in the move domain
-  - [ ] Store captured white and black pieces separately
-  - [ ] Expose captured pieces in API responses
-- [ ] Render captured pieces in player bars
-  - [ ] Show black captures next to the player who captured them
-  - [ ] Show white captures next to the player who captured them
-- [ ] Calculate and display material advantage
-  - [ ] Use pawn=1, knight/bishop=3, rook=5, queen=9
-  - [ ] Display signed advantage only when it is positive
-  - [ ] Update score after each move and undo
+- [x] Add captured-piece tracking to game state
+  - [x] Detect captures in the move domain
+  - [x] Store captured white and black pieces separately
+  - [x] Expose captured pieces in API responses
+- [x] Render captured pieces in player bars
+  - [x] Show black captures next to the player who captured them
+  - [x] Show white captures next to the player who captured them
+- [x] Calculate and display material advantage
+  - [x] Use pawn=1, knight/bishop=3, rook=5, queen=9
+  - [x] Display signed advantage only when it is positive
+  - [x] Update score after each move and undo
 
 ## P1 — Game-over result experience
 
@@ -173,3 +173,7 @@ This is the implementation roadmap. Remove each item after it is completed and c
 - [x] Basic local Stockfish UCI integration baseline
 - [x] GitHub repository and initial commit history
 - [x] Initial viewport-responsive board sizing
+- [x] Highlight the current replay position in the move list
+  - [x] Apply an active-row or active-move style for the selected ply
+  - [x] Scroll the active move into view when navigating history
+  - [x] Clear replay highlighting when returning to the live position
