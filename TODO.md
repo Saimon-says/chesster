@@ -34,6 +34,8 @@ This is the implementation roadmap. Remove each item after it is completed and c
   - [ ] Preserve a single control bar and prevent duplicate markup
   - [ ] Provide a compact mobile history layout
 - [ ] Improve board interaction polish
+  - [ ] Shade the origin and destination squares for the last move or currently selected replay move
+  - [ ] Update the square shading when navigating move history and clear it at the initial position
   - [ ] Add clear drag hover/invalid-drop feedback
   - [ ] Preserve legal move highlights during pointer dragging
   - [ ] Add promotion selection UI instead of a browser prompt
