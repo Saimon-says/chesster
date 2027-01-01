@@ -19,13 +19,14 @@ This is the implementation roadmap. Remove each item after it is completed and c
 
 ## P1 — Board and layout usability
 
-- [ ] Change browser tab icon to the blue board scheme
-  - [ ] Create a blue favicon matching the board/logo palette
-  - [ ] Add favicon for browser and mobile tab contexts
+- [x] Change browser tab icon to the blue board scheme
+  - [x] Create a blue favicon matching the board/logo palette
+  - [x] Add favicon for browser and mobile tab contexts
+- [x] Blue browser tab favicon
 - [ ] Scale board and move history to the available screen
-  - [ ] Define minimum and maximum board sizes
-  - [ ] Fit board and side panel within desktop viewport height
-  - [ ] Collapse move history below the board on narrow screens
+  - [x] Define minimum and maximum board sizes
+  - [x] Fit board and side panel within desktop viewport height
+  - [x] Collapse move history below the board on narrow screens
   - [ ] Add landscape and portrait tablet layouts
   - [ ] Test common desktop, tablet, and mobile viewport sizes
 - [ ] Keep move history and navigation on the right hand side
@@ -171,3 +172,4 @@ This is the implementation roadmap. Remove each item after it is completed and c
 - [x] Board perimeter 3D-style frame
 - [x] Basic local Stockfish UCI integration baseline
 - [x] GitHub repository and initial commit history
+- [x] Initial viewport-responsive board sizing

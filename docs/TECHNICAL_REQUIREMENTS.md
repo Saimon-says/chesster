@@ -133,3 +133,9 @@ This shape may expand for engine and online multiplayer modes. Response payloads
 - Replay views are read-only until Last or a live move returns to play.
 - Illegal drag or click destinations never mutate server state.
 - The board uses a blue-oriented light/dark palette with a restrained perimeter border and 3D shadow.
+
+## Board sizing and browser presentation
+
+- The browser tab icon must use the blue board palette.
+- Desktop boards must fit available viewport height and leave room for player bars and side controls.
+- Narrow layouts must use the full board width and move the history panel below the board.

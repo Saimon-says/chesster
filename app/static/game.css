@@ -70,7 +70,11 @@ body {
     padding: 24px;
 }
 
-.board-column { min-width: 0; }
+.board-column {
+    min-width: 0;
+    width: min(700px, calc(100vh - 232px), calc(100vw - 390px));
+    justify-self: end;
+}
 
 .player-bar {
     height: 58px;
@@ -303,6 +307,11 @@ body {
     .game-layout {
         grid-template-columns: 1fr;
         max-width: 720px;
+    }
+
+    .board-column {
+        width: 100%;
+        justify-self: stretch;
     }
 
     .side-panel {

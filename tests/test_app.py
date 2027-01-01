@@ -167,8 +167,8 @@ def test_page_has_one_navigation_and_board_perimeter():
     assert page.data.count(b'aria-label="Game and move navigation"') == 1
     assert b'<nav' not in page.data
     assert page.data.count(b'class="navigation"') == 1
-    assert b'game.css?v=20270103' in page.data
-    assert b'hot-seat.js?v=20270103' in page.data
+    assert b'game.css?v=20270104' in page.data
+    assert b'hot-seat.js?v=20270104' in page.data
     assert css.status_code == 200
     assert b"board-wrap" in css.data
     assert b"border: 1px solid #6f94ad" in css.data
@@ -223,8 +223,8 @@ def test_page_renders_no_nav_elements():
     assert response.status_code == 200
     assert b'<nav' not in response.data
     assert response.data.count(b'class="navigation"') == 1
-    assert b'game.css?v=20270103' in response.data
-    assert b'hot-seat.js?v=20270103' in response.data
+    assert b'game.css?v=20270104' in response.data
+    assert b'hot-seat.js?v=20270104' in response.data
 
 
 def test_replay_navigation_handlers_cover_all_directions():
@@ -238,3 +238,17 @@ def test_replay_navigation_handlers_cover_all_directions():
     assert b"getCurrentReplayIndex() + 1" in response.data
     assert b'goToPosition(0)' in response.data
     assert b"state.positions.length - 1" in response.data
+
+
+def test_blue_favicon_and_responsive_board():
+    app = create_app({"TESTING": True})
+
+    favicon = app.test_client().get("/static/favicon.svg")
+    css = app.test_client().get("/static/game.css")
+
+    assert favicon.status_code == 200
+    assert b"#397fa8" in favicon.data
+    assert b"#81b64c" not in favicon.data
+    assert css.status_code == 200
+    assert b"calc(100vh - 232px)" in css.data
+    assert b"width: 100%;" in css.data
