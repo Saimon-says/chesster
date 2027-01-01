@@ -13,6 +13,8 @@ Initial repository baseline. It establishes the Flask application structure and 
 
 ## Setup
 
+On Windows, double-click `run_app.bat` in the project folder to start the web app. Keep its console window open while playing, then visit `http://127.0.0.1:5000/`.
+
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
