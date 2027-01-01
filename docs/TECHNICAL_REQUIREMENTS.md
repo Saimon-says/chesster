@@ -126,7 +126,10 @@ This shape may expand for engine and online multiplayer modes. Response payloads
 
 ## Board interactions
 
-- Both click-to-place and native drag-and-drop are supported.
+- Both click-to-place and pointer drag-and-drop are supported.
+- Pointer dragging highlights the source square plus legal move and capture destinations.
 - The move log and first/previous/next/last controls expose server-recorded position snapshots.
-- Replay views are read-only until the Last move control returns to live play.
+- First moves to ply 0, Previous decrements one ply, Next increments one ply, and Last moves to the live position.
+- Replay views are read-only until Last or a live move returns to play.
 - Illegal drag or click destinations never mutate server state.
+- The board uses a blue-oriented light/dark palette with a restrained perimeter border and 3D shadow.
