@@ -55,16 +55,17 @@ This is the implementation roadmap. Remove each item after it is completed and c
 
 ## P1 — Game-over result experience
 
-- [ ] Create game-end detection UI
-  - [ ] Detect checkmate, stalemate, draw, resignation, timeout, and repetition
-  - [ ] Display “White wins”, “Black wins”, or “Draw” prominently
-- [ ] Create game-end summary panel
-  - [ ] Show winner/result reason
-  - [ ] Show total moves and each side’s move count
-  - [ ] Show elapsed time where timers are enabled
-  - [ ] Add New Game and Review Moves actions
+- [x] Create initial game-end detection UI
+  - [x] Detect checkmate and server-side python-chess terminal outcomes
+  - [ ] Detect resignation and timeout (not yet implemented)
+  - [x] Display “White wins”, “Black wins”, or “Draw” prominently
+- [x] Create game-end summary panel
+  - [x] Show winner/result reason
+  - [x] Show total moves and full-move count
+  - [ ] Show elapsed time where timers are enabled (timers pending)
+  - [x] Add New Game and Review Moves actions
 - [ ] Add game-end visual effect
-  - [ ] Add restrained highlight/animation for result state
+  - [x] Add restrained board/result-state treatment
   - [ ] Respect reduced-motion accessibility settings
 
 ## P1 — New game setup
@@ -177,3 +178,4 @@ This is the implementation roadmap. Remove each item after it is completed and c
   - [x] Apply an active-row or active-move style for the selected ply
   - [x] Scroll the active move into view when navigating history
   - [x] Clear replay highlighting when returning to the live position
+- [x] Initial game-end result summary overlay

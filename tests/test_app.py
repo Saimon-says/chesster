@@ -167,8 +167,8 @@ def test_page_has_one_navigation_and_board_perimeter():
     assert page.data.count(b'aria-label="Game and move navigation"') == 1
     assert b'<nav' not in page.data
     assert page.data.count(b'class="navigation"') == 1
-    assert b'game.css?v=20270105' in page.data
-    assert b'hot-seat.js?v=20270105' in page.data
+    assert b'game.css?v=20270106' in page.data
+    assert b'hot-seat.js?v=20270106' in page.data
     assert css.status_code == 200
     assert b"board-wrap" in css.data
     assert b"border: 1px solid #6f94ad" in css.data
@@ -223,8 +223,8 @@ def test_page_renders_no_nav_elements():
     assert response.status_code == 200
     assert b'<nav' not in response.data
     assert response.data.count(b'class="navigation"') == 1
-    assert b'game.css?v=20270105' in response.data
-    assert b'hot-seat.js?v=20270105' in response.data
+    assert b'game.css?v=20270106' in response.data
+    assert b'hot-seat.js?v=20270106' in response.data
 
 
 def test_replay_navigation_handlers_cover_all_directions():
@@ -287,3 +287,36 @@ def test_page_includes_capture_displays_and_move_highlight():
     assert css.status_code == 200
     assert b"captured-pieces" in css.data
     assert b"move-row.current" in css.data
+
+
+def test_checkmate_returns_game_summary():
+    app = create_app({"TESTING": True})
+    client = app.test_client()
+    client.post("/api/games/hot-seat")
+
+    moves = [("f2", "f3"), ("e7", "e5"), ("g2", "g4"), ("d8", "h4")]
+    payload = None
+    for from_square, to_square in moves:
+        response = client.post("/api/games/hot-seat/moves", json={"from": from_square, "to": to_square})
+        payload = response.get_json()
+
+    assert response.status_code == 200
+    assert payload["game_over"] is True
+    assert payload["winner"] == "black"
+    assert payload["result_title"] == "Black wins"
+    assert payload["result_reason"] == "Checkmate"
+    assert payload["move_count"] == 4
+
+
+def test_page_includes_game_result_dialog():
+    app = create_app({"TESTING": True})
+
+    page = app.test_client().get("/")
+    css = app.test_client().get("/static/game.css")
+
+    assert page.status_code == 200
+    assert b'id="game-result"' in page.data
+    assert b'id="review-result"' in page.data
+    assert b'id="new-result"' in page.data
+    assert css.status_code == 200
+    assert b".game-result" in css.data

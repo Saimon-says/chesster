@@ -12,6 +12,7 @@ let gameMode = 'hot-seat';
 let replayIndex = null;
 let pointerDrag = null;
 let ignoreClickUntil = 0;
+let lastShownResult = null;
 
 function pieceMap(fen) {
     const map = {};
@@ -200,6 +201,7 @@ function goToPosition(ply) {
     renderBoard();
     renderMoves();
     updateReplayButtons();
+    showGameResult();
 }
 
 function getCurrentReplayIndex() {
@@ -258,6 +260,7 @@ async function submitMove(from, to) {
     renderBoard();
     renderMoves();
     updateReplayButtons();
+    showGameResult();
 }
 
 async function loadGame() {
@@ -273,10 +276,12 @@ async function loadGame() {
     renderBoard();
     renderMoves();
     updateReplayButtons();
+    showGameResult();
 }
 
 async function newGame() {
     const endpoint = gameMode === 'engine' ? '/api/games/engine' : '/api/games/hot-seat';
+    lastShownResult = null;
     const response = await fetch(endpoint, {method: 'POST'});
     state = await response.json();
     state.players = {
@@ -340,9 +345,41 @@ function showStatus(message) {
     status.textContent = message;
 }
 
+function showGameResult() {
+    if (!state?.game_over) return;
+    if (replayIndex !== null && replayIndex !== state.positions.length - 1) return;
+
+    const resultKey = `${state.result}:${state.move_count}`;
+    if (lastShownResult === resultKey) return;
+    lastShownResult = resultKey;
+
+    const dialog = document.querySelector('#game-result');
+    document.querySelector('#game-result-title').textContent = state.result_title;
+    document.querySelector('#game-result-reason').textContent = state.result_reason;
+    document.querySelector('#game-result-summary').textContent = `${state.move_count} moves · ${state.full_moves} full moves`;
+    document.querySelector('.board-wrap')?.classList.add('game-ended');
+
+    if (!dialog.open) dialog.showModal();
+}
+
+function closeGameResult() {
+    document.querySelector('.board-wrap')?.classList.remove('game-ended');
+    const dialog = document.querySelector('#game-result');
+    if (dialog.open) dialog.close();
+}
+
 loadGame().then(() => {
     document.querySelector('#new-game').addEventListener('click', newGame);
     document.querySelector('#undo-move').addEventListener('click', undoMove);
+    document.querySelector('#review-result').addEventListener('click', () => {
+        closeGameResult();
+        goToPosition(state.positions.length - 1);
+    });
+    document.querySelector('#new-result').addEventListener('click', async () => {
+        closeGameResult();
+        lastShownResult = null;
+        await newGame();
+    });
 
     const autoFlipCheckbox = document.querySelector('#auto-flip');
     autoFlipCheckbox.checked = localStorage.getItem('chesster-auto-flip') !== 'false';

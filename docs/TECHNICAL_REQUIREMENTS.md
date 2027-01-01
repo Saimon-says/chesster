@@ -147,3 +147,11 @@ This shape may expand for engine and online multiplayer modes. Response payloads
 - Player bars display captured pieces and positive material advantage only.
 - Replay snapshots include cumulative capture state for each ply.
 - The move list highlights the active ply and scrolls it into view during replay navigation.
+
+## Game-end summary
+
+- Terminal board outcomes are derived by `python-chess` and returned as explicit game state.
+- The UI displays the winner or draw title, result reason, move count, and full-move count.
+- Review Moves closes the result overlay and remains in replay mode.
+- New Game closes the overlay and starts the selected game mode again.
+- Resignation and timeout outcomes require separate implementation and must not be inferred only from board state.

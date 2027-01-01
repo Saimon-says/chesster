@@ -322,6 +322,38 @@ body {
     white-space: nowrap;
 }
 
+.game-result {
+    width: min(420px, calc(100vw - 32px));
+    border: 1px solid #a9bfd1;
+    border-radius: 14px;
+    padding: 28px;
+    color: var(--text);
+    background: #f8fbfd;
+    box-shadow: 0 24px 70px rgb(19 34 56 / 35%);
+    text-align: center;
+}
+.game-result::backdrop { background: rgb(19 34 56 / 38%); backdrop-filter: blur(2px); }
+.result-mark {
+    width: 62px;
+    height: 62px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    color: white;
+    background: var(--accent);
+    font-size: 38px;
+}
+.result-eyebrow { margin: 0 0 5px; color: #718194; font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; }
+.game-result h2 { margin: 0; font-size: 34px; }
+.result-reason { margin: 8px 0 0; color: #526777; font-weight: 700; }
+.result-summary { margin: 6px 0 22px; color: #718194; }
+.result-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.result-button { height: 44px; border-radius: 8px; font-weight: 800; cursor: pointer; }
+.result-button.secondary { border: 1px solid #b4c5d3; color: var(--text); background: white; }
+.result-button.primary { border: 0; color: white; background: var(--accent); }
+.board-wrap.game-ended { box-shadow: 0 10px 18px rgb(19 34 56 / 18%), 0 3px 0 #8fa7ba, 0 0 0 3px rgb(57 127 168 / 28%); }
+
 @media (max-width: 900px) {
     .game-layout {
         grid-template-columns: 1fr;

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1d232d">
     <title>Chesster — Game</title>
     <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-    <link rel="stylesheet" href="{{ url_for('static', filename='game.css') }}?v=20270105">
+    <link rel="stylesheet" href="{{ url_for('static', filename='game.css') }}?v=20270106">
 </head>
 <body>
     <div class="app-shell">
@@ -80,6 +80,18 @@
         </main>
     </div>
 
-    <script src="{{ url_for('static', filename='hot-seat.js') }}?v=20270105" defer></script>
+    <dialog class="game-result" id="game-result" aria-labelledby="game-result-title">
+        <div class="result-mark" aria-hidden="true">♛</div>
+        <p class="result-eyebrow">Game completed</p>
+        <h2 id="game-result-title">Draw</h2>
+        <p class="result-reason" id="game-result-reason"></p>
+        <p class="result-summary" id="game-result-summary"></p>
+        <div class="result-actions">
+            <button type="button" id="review-result" class="result-button secondary">Review moves</button>
+            <button type="button" id="new-result" class="result-button primary">New game</button>
+        </div>
+    </dialog>
+
+    <script src="{{ url_for('static', filename='hot-seat.js') }}?v=20270106" defer></script>
 </body>
 </html>

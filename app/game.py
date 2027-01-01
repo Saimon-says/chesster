@@ -65,6 +65,49 @@ class HotSeatGame:
             })
         return positions
 
+    def game_summary(self):
+        outcome = self.board.outcome(claim_draw=True)
+        if outcome is None:
+            return {
+                "game_over": False,
+                "result": None,
+                "winner": None,
+                "result_title": None,
+                "result_reason": None,
+                "move_count": len(self.move_history),
+                "full_moves": self.board.fullmove_number,
+            }
+
+        if outcome.winner == chess.WHITE:
+            title = "White wins"
+            winner = "white"
+        elif outcome.winner == chess.BLACK:
+            title = "Black wins"
+            winner = "black"
+        else:
+            title = "Draw"
+            winner = None
+
+        reason_names = {
+            chess.Termination.CHECKMATE: "Checkmate",
+            chess.Termination.STALEMATE: "Stalemate",
+            chess.Termination.INSUFFICIENT_MATERIAL: "Insufficient material",
+            chess.Termination.SEVENTYFIVE_MOVES: "75-move rule",
+            chess.Termination.FIVEFOLD_REPETITION: "Fivefold repetition",
+        }
+        if hasattr(chess.Termination, "FIFTY_MOVES"):
+            reason_names[chess.Termination.FIFTY_MOVES] = "50-move rule"
+
+        return {
+            "game_over": True,
+            "result": outcome.result(),
+            "winner": winner,
+            "result_title": title,
+            "result_reason": reason_names.get(outcome.termination, outcome.termination.name.replace("_", " ").title()),
+            "move_count": len(self.move_history),
+            "full_moves": self.board.fullmove_number,
+        }
+
     def to_dict(self):
         move_rows = []
         for index in range(0, len(self.move_history), 2):
@@ -81,6 +124,7 @@ class HotSeatGame:
             "game_over": self.board.is_game_over(),
             "result": self.board.result() if self.board.is_game_over() else None,
             "moves": move_rows,
+            **self.game_summary(),
             "legal_destinations": self._legal_destinations(),
             "positions": self.position_history(),
             **self.capture_summary(),
