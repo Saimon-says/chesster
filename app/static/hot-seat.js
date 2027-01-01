@@ -15,6 +15,7 @@ let ignoreClickUntil = 0;
 let lastShownResult = null;
 let localClockSnapshot = null;
 let localClockStartedAt = null;
+let engineThinking = false;
 
 const INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -113,6 +114,11 @@ function displayedPosition() {
 }
 
 function handleSquareClick(squareName) {
+    if (engineThinking) {
+        showStatus('Stockfish is calculating');
+        return;
+    }
+
     if (Date.now() < ignoreClickUntil) return;
     if (replayIndex !== null && replayIndex !== state.positions.length - 1) {
         showStatus('Use Last move to return to live play');
@@ -232,6 +238,8 @@ function updateReplayButtons() {
 }
 
 async function submitMove(from, to) {
+    if (engineThinking) return;
+
     const piece = pieceMap(state.fen)[from];
     let promotion = null;
     if (piece?.toLowerCase() === 'p' && (to.endsWith('8') || to.endsWith('1'))) {
@@ -241,12 +249,38 @@ async function submitMove(from, to) {
     const endpoint = gameMode === 'engine'
         ? '/api/games/engine/moves'
         : '/api/games/hot-seat/moves';
-    const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({from, to, promotion})
-    });
-    const payload = await response.json();
+    if (gameMode === 'engine') {
+        engineThinking = true;
+        showStatus('Stockfish is calculating…');
+        document.querySelector('#board')?.classList.add('engine-thinking');
+    }
+    let payload;
+    try {
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({from, to, promotion})
+        });
+        payload = await response.json();
+    } catch (error) {
+        engineThinking = false;
+        document.querySelector('#board')?.classList.remove('engine-thinking');
+        showStatus('Unable to contact the game server');
+        return;
+    }
+    engineThinking = false;
+    document.querySelector('#board')?.classList.remove('engine-thinking');
+
+    if (!payload.accepted && payload.human_move) {
+        state = payload;
+        replayIndex = state.positions?.length ? state.positions.length - 1 : null;
+        syncLocalClocks();
+        showStatus(`Human move accepted. ${payload.reason}`);
+        renderBoard();
+        renderMoves();
+        updateReplayButtons();
+        return;
+    }
 
     if (!payload.accepted) {
         selectedSquare = null;
@@ -261,7 +295,9 @@ async function submitMove(from, to) {
     replayIndex = state.positions?.length ? state.positions.length - 1 : null;
     if (autoFlip) boardFlipped = state.turn === 'black';
     syncLocalClocks();
-    showStatus(`Move played: ${payload.san}`);
+    showStatus(payload.engine_move
+        ? `You played ${payload.san}; Stockfish played ${payload.engine_move}`
+        : `Move played: ${payload.san}`);
     renderBoard();
     renderMoves();
     updateReplayButtons();
@@ -545,6 +581,11 @@ function updateDragHighlights(squareName) {
 }
 
 function beginPointerDrag(event, squareName, element) {
+    if (engineThinking) {
+        showStatus('Stockfish is calculating');
+        return;
+    }
+
     if (replayIndex !== null && replayIndex !== state.positions.length - 1) {
         showStatus('Use Last move to return to live play');
         return;

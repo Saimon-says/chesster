@@ -107,11 +107,11 @@ This is the implementation roadmap. Remove each item after it is completed and c
 
 ## P1 — Stockfish integration completion
 
-- [ ] Add Stockfish binary setup documentation and environment validation
-- [ ] Add engine difficulty configuration
-- [ ] Add per-move engine thinking indicator
-- [ ] Prevent human moves while Stockfish is calculating
-- [ ] Add engine undo behavior for a complete human/engine move pair
+- [x] Add Stockfish binary setup documentation and environment validation
+- [x] Add engine difficulty configuration
+- [x] Add per-move engine thinking indicator
+- [x] Prevent human moves while Stockfish is calculating
+- [x] Add engine undo behavior for a complete human/engine move pair
 - [ ] Add engine and rules integration tests
 
 ## P2 — Skins and visual customization

@@ -281,6 +281,8 @@ body {
 }
 .square .piece { cursor: grab; touch-action: none; }
 .square .piece.dragging { opacity: 0.55; cursor: grabbing; }
+.board.engine-thinking { cursor: wait; }
+.board.engine-thinking .piece { cursor: wait; }
 .game-status {
     margin: 0;
     padding: 9px 18px;

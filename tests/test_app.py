@@ -167,8 +167,8 @@ def test_page_has_one_navigation_and_board_perimeter():
     assert page.data.count(b'aria-label="Game and move navigation"') == 1
     assert b'<nav' not in page.data
     assert page.data.count(b'class="navigation"') == 1
-    assert b'game.css?v=20270108' in page.data
-    assert b'hot-seat.js?v=20270108' in page.data
+    assert b'game.css?v=20270109' in page.data
+    assert b'hot-seat.js?v=20270109' in page.data
     assert css.status_code == 200
     assert b"board-wrap" in css.data
     assert b"border: 1px solid #6f94ad" in css.data
@@ -223,8 +223,8 @@ def test_page_renders_no_nav_elements():
     assert response.status_code == 200
     assert b'<nav' not in response.data
     assert response.data.count(b'class="navigation"') == 1
-    assert b'game.css?v=20270108' in response.data
-    assert b'hot-seat.js?v=20270108' in response.data
+    assert b'game.css?v=20270109' in response.data
+    assert b'hot-seat.js?v=20270109' in response.data
 
 
 def test_replay_navigation_handlers_cover_all_directions():
@@ -366,3 +366,29 @@ def test_hot_seat_script_has_initial_fen_fallback():
     assert b"INITIAL_FEN" in response.data
     assert b"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR" in response.data
     assert b"Unable to load hot-seat game" in response.data
+
+
+def test_stockfish_thinking_lock_is_present():
+    app = create_app({"TESTING": True})
+
+    script = app.test_client().get("/static/hot-seat.js")
+
+    assert script.status_code == 200
+    assert b"engineThinking" in script.data
+    assert b"Stockfish is calculating" in script.data
+    assert b"engine_move" in script.data
+
+
+def test_hot_seat_undo_restores_previous_position():
+    app = create_app({"TESTING": True})
+    client = app.test_client()
+    client.post("/api/games/hot-seat")
+    client.post("/api/games/hot-seat/moves", json={"from": "e2", "to": "e4"})
+
+    response = client.post("/api/games/hot-seat/undo")
+
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["accepted"] is True
+    assert payload["turn"] == "white"
+    assert payload["move_count"] == 0

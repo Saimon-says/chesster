@@ -40,3 +40,14 @@ python -m pytest
 - `tests/` contains automated tests.
 - The chess domain, HTTP API, and UI remain separated as the project grows.
 - Every deliverable should be committed with a precise description of what was added.
+
+## Stockfish setup
+
+To play against Stockfish, set `STOCKFISH_PATH` to a local UCI engine executable:
+
+```powershell
+$env:STOCKFISH_PATH = 'C:\\path\\to\\stockfish.exe'
+flask --app app:create_app run --debug
+```
+
+Restart the terminal session or Flask process after changing the environment variable. The setup dialog also allows human/engine side, difficulty, time, and increment configuration.
