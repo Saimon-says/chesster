@@ -6,6 +6,8 @@ const PIECES = {
 const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 let state = null;
 let selectedSquare = null;
+let boardFlipped = false;
+let autoFlip = true;
 
 function pieceMap(fen) {
     const map = {};
@@ -27,11 +29,14 @@ function renderBoard() {
     const pieces = pieceMap(state.fen);
     board.replaceChildren();
 
-    for (let rank = 8; rank >= 1; rank -= 1) {
-        for (let fileIndex = 0; fileIndex < 8; fileIndex += 1) {
-            const file = files[fileIndex];
+    const ranks = boardFlipped ? [1, 2, 3, 4, 5, 6, 7, 8] : [8, 7, 6, 5, 4, 3, 2, 1];
+    const visualFiles = boardFlipped ? [...files].reverse() : files;
+
+    ranks.forEach((rank) => {
+        visualFiles.forEach((file, fileIndex) => {
             const squareName = `${file}${rank}`;
-            const isLight = (rank + fileIndex) % 2 === 1;
+            const actualFileIndex = files.indexOf(file);
+            const isLight = (rank + actualFileIndex) % 2 === 1;
             const square = document.createElement('div');
             square.className = `square ${isLight ? 'light' : 'dark'}`;
             square.dataset.square = squareName;
@@ -44,7 +49,9 @@ function renderBoard() {
                 rankLabel.textContent = rank;
                 square.append(rankLabel);
             }
-            if (rank === 1) {
+
+            const isBottomFile = boardFlipped ? rank === 1 : rank === 1;
+            if (isBottomFile && ((boardFlipped && fileIndex === 7) || (!boardFlipped && fileIndex === 7))) {
                 const fileLabel = document.createElement('span');
                 fileLabel.className = 'coordinate file';
                 fileLabel.textContent = file;
@@ -90,8 +97,8 @@ function renderBoard() {
                 if (source) submitMove(source, squareName);
             });
             board.append(square);
-        }
-    }
+        });
+    });
 }
 
 function handleSquareClick(squareName) {
@@ -102,7 +109,7 @@ function handleSquareClick(squareName) {
         if (!piece) return;
         const belongsToTurn = state.turn === 'white'
             ? piece === piece.toUpperCase()
-            : piece === piece.toLowerCase()
+            : piece === piece.toLowerCase();
         if (belongsToTurn) {
             selectedSquare = squareName;
             renderBoard();
@@ -122,7 +129,7 @@ function handleSquareClick(squareName) {
         const piece = pieces[squareName];
         const belongsToTurn = state.turn === 'white'
             ? piece === piece.toUpperCase()
-            : piece === piece.toLowerCase() && piece !== piece.toUpperCase();
+            : piece === piece.toLowerCase();
         selectedSquare = belongsToTurn ? squareName : null;
         renderBoard();
     }
@@ -164,6 +171,7 @@ async function submitMove(from, to) {
 
     selectedSquare = null;
     state = payload;
+    if (autoFlip) boardFlipped = state.turn === 'black';
     showStatus(`Move played: ${payload.san}`);
     renderBoard();
     renderMoves();
@@ -177,6 +185,7 @@ async function loadGame() {
         black: {name: 'Black', rating: '—'}
     };
     selectedSquare = null;
+    boardFlipped = autoFlip && state.turn === 'black';
     renderBoard();
     renderMoves();
 }
@@ -189,6 +198,7 @@ async function newGame() {
         black: {name: 'Black', rating: '—'}
     };
     selectedSquare = null;
+    boardFlipped = autoFlip && state.turn === 'black';
     showStatus('New hot-seat game');
     renderBoard();
     renderMoves();
@@ -200,6 +210,7 @@ async function undoMove() {
     payload.players = state.players;
     state = payload;
     selectedSquare = null;
+    if (autoFlip) boardFlipped = state.turn === 'black';
     showStatus(payload.accepted ? 'Move undone' : payload.reason);
     renderBoard();
     renderMoves();
@@ -213,4 +224,21 @@ function showStatus(message) {
 loadGame().then(() => {
     document.querySelector('#new-game').addEventListener('click', newGame);
     document.querySelector('#undo-move').addEventListener('click', undoMove);
+
+    const autoFlipCheckbox = document.querySelector('#auto-flip');
+    autoFlipCheckbox.checked = localStorage.getItem('chesster-auto-flip') !== 'false';
+    autoFlip = autoFlipCheckbox.checked;
+    boardFlipped = autoFlip && state.turn === 'black';
+    autoFlipCheckbox.addEventListener('change', () => {
+        autoFlip = autoFlipCheckbox.checked;
+        localStorage.setItem('chesster-auto-flip', String(autoFlip));
+        if (autoFlip) boardFlipped = state.turn === 'black';
+        renderBoard();
+    });
+
+    document.querySelector('#flip-board').addEventListener('click', () => {
+        boardFlipped = !boardFlipped;
+        renderBoard();
+    });
+    renderBoard();
 }).catch((error) => showStatus(error.message));

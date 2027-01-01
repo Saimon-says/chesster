@@ -109,3 +109,10 @@ This shape may expand for engine and online multiplayer modes. Response payloads
 - Automated tests verify app startup and page response.
 - Automated tests verify legal moves, rejected illegal moves, and undo.
 - Next planned deliverable is Stockfish integration or persistent online multiplayer.
+
+## Hot-seat board orientation
+
+- The board starts from White orientation and switches to the player to move after accepted moves when auto-flip is enabled.
+- Auto-flip is enabled by default and must remain optional and persisted in browser-local settings.
+- A manual flip control is always available and does not change server-side game state.
+- Undo and new-game actions must restore a consistent orientation from the current side to move.

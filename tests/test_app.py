@@ -76,3 +76,15 @@ def test_hot_seat_move_requires_squares():
     response = client.post("/api/games/hot-seat/moves", json={"from": "e2"})
 
     assert response.status_code == 400
+
+
+def test_hot_seat_page_includes_auto_flip_controls():
+    app = create_app({"TESTING": True})
+
+    response = app.test_client().get("/")
+
+    assert response.status_code == 200
+    assert b'id="auto-flip"' in response.data
+    assert b'id="flip-board"' in response.data
+    assert b'hot-seat.js' in response.data
+    assert b'game.js' not in response.data

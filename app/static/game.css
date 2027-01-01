@@ -269,6 +269,25 @@ body {
 }
 .side-panel { grid-template-rows: 52px 1fr 44px 62px; }
 
+.auto-flip-control {
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    border-radius: 8px;
+    color: #dce1e7;
+    background: #343d49;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.auto-flip-control input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+}
+
 @media (max-width: 900px) {
     .game-layout {
         grid-template-columns: 1fr;

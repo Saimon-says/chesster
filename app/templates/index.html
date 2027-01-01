@@ -16,7 +16,11 @@
                 <span>Chesster</span>
             </div>
             <nav class="top-actions" aria-label="Game actions">
-                <button class="icon-button" type="button" aria-label="Settings">⚙</button>
+                <label class="auto-flip-control" title="Flip the board after every accepted move">
+                    <input id="auto-flip" type="checkbox" checked>
+                    <span>Auto-flip</span>
+                </label>
+                <button class="icon-button" id="flip-board" type="button" aria-label="Flip board">⇄</button>
                 <button class="icon-button" id="new-game" type="button" aria-label="New hot-seat game">＋</button>
             </nav>
         </header>
@@ -78,7 +82,6 @@
         </main>
     </div>
 
-    <script src="{{ url_for('static', filename='game.js') }}" defer></script>
     <script src="{{ url_for('static', filename='hot-seat.js') }}" defer></script>
 </body>
 </html>
