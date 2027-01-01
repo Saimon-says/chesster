@@ -157,6 +157,22 @@ def test_game_page_has_one_navigation_control_set():
     assert b'aria-label="First position"' not in response.data
 
 
+def test_page_has_one_navigation_and_board_perimeter():
+    app = create_app({"TESTING": True})
+
+    page = app.test_client().get("/")
+    css = app.test_client().get("/static/game.css")
+
+    assert page.status_code == 200
+    assert page.data.count(b'aria-label="Game and move navigation"') == 1
+    assert page.data.count(b'<nav class="navigation"') == 1
+    assert b'game.css?v=20270101' in page.data
+    assert b'hot-seat.js?v=20270101' in page.data
+    assert css.status_code == 200
+    assert b"board-wrap" in css.data
+    assert b"border: 1px solid #6f94ad" in css.data
+
+
 def test_hot_seat_page_uses_pointer_dragging():
     app = create_app({"TESTING": True})
 

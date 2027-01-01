@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#1d232d">
     <title>Chesster — Game</title>
     <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
-    <link rel="stylesheet" href="{{ url_for('static', filename='game.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='game.css') }}?v=20270101">
 </head>
 <body>
     <div class="app-shell">
@@ -64,6 +64,8 @@
 
                 <div class="move-log" id="move-log" aria-label="Move log"></div>
 
+                <p class="game-status" id="game-status" role="status" aria-live="polite">Starting game</p>
+
                 <nav class="navigation" aria-label="Game and move navigation">
                     <button class="nav-button" type="button" data-nav="first" aria-label="First move">|◀</button>
                     <button class="nav-button" type="button" data-nav="previous" aria-label="Previous move">◀</button>
@@ -71,12 +73,10 @@
                     <button class="nav-button primary" type="button" data-nav="next" aria-label="Next move">▶</button>
                     <button class="nav-button" type="button" data-nav="last" aria-label="Last move">▶|</button>
                 </nav>
-
-                <p class="game-status" id="game-status" role="status" aria-live="polite">Starting game</p>
             </aside>
         </main>
     </div>
 
-    <script src="{{ url_for('static', filename='hot-seat.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='hot-seat.js') }}?v=20270101" defer></script>
 </body>
 </html>
