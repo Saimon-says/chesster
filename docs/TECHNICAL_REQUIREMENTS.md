@@ -1,0 +1,100 @@
+# Chesster Technical Requirements
+
+## Purpose
+
+Chesster is an extensible, web-based chess application for human hot-seat play, games against Stockfish, and future online multiplayer. This document is the living source of truth for technical DOs and DONTs.
+
+## Project decisions
+
+- **Backend:** Python 3.12+ with Flask.
+- **Chess rules:** `python-chess` is the source of truth for board state, move generation, SAN, FEN, check, checkmate, and draws.
+- **Engine:** Stockfish runs locally through the UCI protocol; no public API or browser-side engine dependency is assumed.
+- **Frontend:** Server-rendered Flask templates with vanilla JavaScript, HTML, and CSS for the initial deliverable. React/Vue may be considered later for complex UI state, but no framework is required now.
+- **Online multiplayer:** Not in the initial implementation. Use session/game abstractions and a clear server-side API so real-time multiplayer can be added later.
+- **Persistence:** Start without a database. Add PostgreSQL and migrations when saved games, accounts, ratings, or persistent game rooms are implemented.
+
+## Functional scope
+
+### Initial scope
+
+- Start a new chess position.
+- Display an 8x8 board with correct orientation and piece rendering.
+- Support drag-and-drop and click-to-select/click-to-place controls.
+- Highlight selected squares and legally reachable destinations.
+- Reject illegal moves and keep board state unchanged on rejected requests.
+- Support hot-seat play for two human players.
+- Support undo for local/hot-seat games.
+- Preserve move history, turn, check/checkmate state, and draw state.
+- Provide an accessible and keyboard-operable baseline UI.
+
+### Planned scope
+
+- Play against Stockfish with configurable skill and time controls.
+- Online multiplayer for two human players.
+- Authentication and saved games.
+- Piece and board skins.
+- Piece movement and idle animations.
+- Sound effects and move clocks.
+- Ratings, matchmaking, analysis, puzzles, and spectators.
+
+## Architecture DOs
+
+- DO keep chess rules outside route handlers in a dedicated game/domain module.
+- DO use an application factory (`create_app`) and configuration classes.
+- DO validate every move on the server before mutating game state.
+- DO return explicit JSON results for accepted/rejected moves and game status.
+- DO represent canonical game state with FEN and move history in a portable format.
+- DO give chess UI controls descriptive labels and visible keyboard focus.
+- DO keep browser state replaceable from server state after each move.
+- DO write tests for legal moves, illegal moves, checkmate, stalemate, promotions, castling, and en passant.
+- DO isolate Stockfish process management behind an engine interface.
+- DO document environment variables and setup commands in `README.md`.
+- DO keep external integrations behind small interfaces to enable testing and replacement.
+
+## Architecture DONTs
+
+- DONT trust the browser to enforce chess legality or authoritative game state.
+- DONT call Stockfish in a Flask route using an ad hoc, per-request process; manage engine lifecycle explicitly.
+- DONT expose process commands, secrets, filesystem paths, or engine internals to the browser.
+- DONT couple piece skins or animations to chess rules.
+- DONT perform real-time multiplayer in the initial baseline with ad hoc shared in-memory state.
+- DONT store authoritative games only in browser JavaScript.
+- DONT introduce a frontend framework, database, authentication system, or WebSocket server before a concrete product need.
+- DONT commit Stockfish binaries, secrets, virtual environments, build output, or local database files.
+- DONT invent public Stockfish API dependencies; engine integration is local UCI unless a provider is explicitly selected later.
+
+## API direction
+
+Initial routes should remain small and predictable:
+
+- `GET /` — render the chess application.
+- `POST /api/games` — create a game.
+- `GET /api/games/<game_id>` — return canonical state.
+- `POST /api/games/<game_id>/moves` — submit a move.
+- `POST /api/games/<game_id>/undo` — undo a move for local play.
+
+This shape may expand for engine and online multiplayer modes. Response payloads must include a move result, FEN, side to move, legal moves, and terminal state.
+
+## Security and operations
+
+- Use environment variables for configuration and keep defaults development-safe.
+- Add CSRF protection before accepting state-changing online sessions.
+- Do not store passwords or tokens in source control.
+- Set request limits and validate payload sizes.
+- Run with a production WSGI server outside development.
+
+## Quality gates
+
+- Automated tests must pass before merging a deliverable.
+- Chess rule tests must use `python-chess` independently of HTTP/UI tests.
+- Any move path must be tested against illegal source/destination combinations.
+- Database or WebSocket work must start with a migration/contract decision and integration tests.
+- Every deliverable must receive a concise git commit with a precise summary of what changed.
+
+## Definition of done for this initial baseline
+
+- Repository initialization and README are complete.
+- Flask application factory starts locally.
+- `GET /` returns the application shell.
+- At least one automated test verifies app startup and page response.
+- Next planned deliverable is explicitly identified.
