@@ -17,7 +17,7 @@
             </div>
             <nav class="top-actions" aria-label="Game actions">
                 <button class="icon-button" type="button" aria-label="Settings">⚙</button>
-                <button class="icon-button" type="button" aria-label="New game">＋</button>
+                <button class="icon-button" id="new-game" type="button" aria-label="New hot-seat game">＋</button>
             </nav>
         </header>
 
@@ -65,10 +65,20 @@
                     <button class="nav-button primary" type="button" data-nav="next" aria-label="Next move">▶</button>
                     <button class="nav-button" type="button" data-nav="last" aria-label="Last move">▶|</button>
                 </nav>
+
+                <p class="game-status" id="game-status" role="status" aria-live="polite">Starting game</p>
+
+                <nav class="navigation" aria-label="Game controls">
+                    <button class="nav-button" id="undo-move" type="button" aria-label="Undo move">↶</button>
+                    <button class="nav-button" type="button" disabled aria-label="First position">|◀</button>
+                    <button class="nav-button" type="button" disabled aria-label="Next position">▶</button>
+                    <button class="nav-button" type="button" disabled aria-label="Last position">▶|</button>
+                </nav>
             </aside>
         </main>
     </div>
 
     <script src="{{ url_for('static', filename='game.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='hot-seat.js') }}" defer></script>
 </body>
 </html>

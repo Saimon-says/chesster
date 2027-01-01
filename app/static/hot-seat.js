@@ -1,0 +1,216 @@
+const PIECES = {
+    P: '♙', N: '♘', B: '♗', R: '♖', Q: '♕', K: '♔',
+    p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚'
+};
+
+const files = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+let state = null;
+let selectedSquare = null;
+
+function pieceMap(fen) {
+    const map = {};
+    fen.split(' ')[0].split('/').forEach((row, rowIndex) => {
+        let fileIndex = 0;
+        for (const char of row) {
+            if (/\d/.test(char)) fileIndex += Number(char);
+            else {
+                map[`${files[fileIndex]}${8 - rowIndex}`] = char;
+                fileIndex += 1;
+            }
+        }
+    });
+    return map;
+}
+
+function renderBoard() {
+    const board = document.querySelector('#board');
+    const pieces = pieceMap(state.fen);
+    board.replaceChildren();
+
+    for (let rank = 8; rank >= 1; rank -= 1) {
+        for (let fileIndex = 0; fileIndex < 8; fileIndex += 1) {
+            const file = files[fileIndex];
+            const squareName = `${file}${rank}`;
+            const isLight = (rank + fileIndex) % 2 === 1;
+            const square = document.createElement('div');
+            square.className = `square ${isLight ? 'light' : 'dark'}`;
+            square.dataset.square = squareName;
+            square.setAttribute('role', 'gridcell');
+            square.tabIndex = 0;
+
+            if (fileIndex === 0) {
+                const rankLabel = document.createElement('span');
+                rankLabel.className = 'coordinate rank';
+                rankLabel.textContent = rank;
+                square.append(rankLabel);
+            }
+            if (rank === 1) {
+                const fileLabel = document.createElement('span');
+                fileLabel.className = 'coordinate file';
+                fileLabel.textContent = file;
+                square.append(fileLabel);
+            }
+
+            if (selectedSquare === squareName) square.classList.add('selected');
+            if (selectedSquare && state.legal_destinations[selectedSquare]?.includes(squareName)) {
+                square.classList.add(pieces[squareName] ? 'capture-hint' : 'move-hint');
+            }
+
+            const piece = pieces[squareName];
+            if (piece) {
+                const element = document.createElement('span');
+                element.className = `piece ${piece === piece.toUpperCase() ? 'white' : 'black'}`;
+                element.textContent = PIECES[piece];
+                element.draggable = true;
+                element.dataset.square = squareName;
+                element.setAttribute('aria-label', `${piece === piece.toUpperCase() ? 'White' : 'Black'} piece on ${squareName}`);
+                element.addEventListener('dragstart', (event) => {
+                    selectedSquare = squareName;
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('text/plain', squareName);
+                    renderBoard();
+                });
+                square.append(element);
+            }
+
+            square.addEventListener('click', () => handleSquareClick(squareName));
+            square.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    handleSquareClick(squareName);
+                }
+            });
+            square.addEventListener('dragover', (event) => {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'move';
+            });
+            square.addEventListener('drop', (event) => {
+                event.preventDefault();
+                const source = event.dataTransfer.getData('text/plain');
+                if (source) submitMove(source, squareName);
+            });
+            board.append(square);
+        }
+    }
+}
+
+function handleSquareClick(squareName) {
+    const pieces = pieceMap(state.fen);
+
+    if (!selectedSquare) {
+        const piece = pieces[squareName];
+        if (!piece) return;
+        const belongsToTurn = state.turn === 'white'
+            ? piece === piece.toUpperCase()
+            : piece === piece.toLowerCase()
+        if (belongsToTurn) {
+            selectedSquare = squareName;
+            renderBoard();
+        }
+        return;
+    }
+
+    if (selectedSquare === squareName) {
+        selectedSquare = null;
+        renderBoard();
+        return;
+    }
+
+    if (state.legal_destinations[selectedSquare]?.includes(squareName)) {
+        submitMove(selectedSquare, squareName);
+    } else {
+        const piece = pieces[squareName];
+        const belongsToTurn = state.turn === 'white'
+            ? piece === piece.toUpperCase()
+            : piece === piece.toLowerCase() && piece !== piece.toUpperCase();
+        selectedSquare = belongsToTurn ? squareName : null;
+        renderBoard();
+    }
+}
+
+function renderMoves() {
+    const log = document.querySelector('#move-log');
+    log.replaceChildren();
+
+    state.moves.forEach((row) => {
+        const rowElement = document.createElement('div');
+        rowElement.className = 'move-row';
+        rowElement.innerHTML = `<span class="move-number">${row.number}.</span><span class="move">${row.white}</span><span class="move">${row.black || ''}</span>`;
+        log.append(rowElement);
+    });
+    log.scrollTop = log.scrollHeight;
+}
+
+async function submitMove(from, to) {
+    const piece = pieceMap(state.fen)[from];
+    let promotion = null;
+    if (piece?.toLowerCase() === 'p' && (to.endsWith('8') || to.endsWith('1'))) {
+        promotion = window.prompt('Promote to: queen (q), rook (r), bishop (b), knight (n)', 'q')?.toLowerCase() || 'q';
+    }
+
+    const response = await fetch('/api/games/hot-seat/moves', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({from, to, promotion})
+    });
+    const payload = await response.json();
+
+    if (!payload.accepted) {
+        selectedSquare = null;
+        showStatus(payload.reason || 'Illegal move');
+        renderBoard();
+        return;
+    }
+
+    selectedSquare = null;
+    state = payload;
+    showStatus(`Move played: ${payload.san}`);
+    renderBoard();
+    renderMoves();
+}
+
+async function loadGame() {
+    const response = await fetch('/api/games/hot-seat');
+    state = await response.json();
+    state.players = {
+        white: {name: 'White', rating: '—'},
+        black: {name: 'Black', rating: '—'}
+    };
+    selectedSquare = null;
+    renderBoard();
+    renderMoves();
+}
+
+async function newGame() {
+    const response = await fetch('/api/games/hot-seat', {method: 'POST'});
+    state = await response.json();
+    state.players = {
+        white: {name: 'White', rating: '—'},
+        black: {name: 'Black', rating: '—'}
+    };
+    selectedSquare = null;
+    showStatus('New hot-seat game');
+    renderBoard();
+    renderMoves();
+}
+
+async function undoMove() {
+    const response = await fetch('/api/games/hot-seat/undo', {method: 'POST'});
+    const payload = await response.json();
+    payload.players = state.players;
+    state = payload;
+    selectedSquare = null;
+    showStatus(payload.accepted ? 'Move undone' : payload.reason);
+    renderBoard();
+    renderMoves();
+}
+
+function showStatus(message) {
+    const status = document.querySelector('#game-status');
+    status.textContent = message;
+}
+
+loadGame().then(() => {
+    document.querySelector('#new-game').addEventListener('click', newGame);
+    document.querySelector('#undo-move').addEventListener('click', undoMove);
+}).catch((error) => showStatus(error.message));

@@ -91,10 +91,21 @@ This shape may expand for engine and online multiplayer modes. Response payloads
 - Database or WebSocket work must start with a migration/contract decision and integration tests.
 - Every deliverable must receive a concise git commit with a precise summary of what changed.
 
+## Delivered hot-seat baseline
+
+- A session-backed hot-seat game starts from the standard initial position.
+- Flask validates all submitted moves with `python-chess` and rejects illegal moves with HTTP 409.
+- Accepted moves update the server-side board, turn, move history, check state, and game-over state.
+- The UI provides click-to-select/place and drag-and-drop controls.
+- Selected pieces show server-returned legal destination hints.
+- A legal move may be undone through the server-side undo endpoint.
+- Browser JavaScript does not mutate chess state; it only renders server state.
+
 ## Definition of done for this initial baseline
 
 - Repository initialization and README are complete.
 - Flask application factory starts locally.
 - `GET /` returns the application shell.
-- At least one automated test verifies app startup and page response.
-- Next planned deliverable is explicitly identified.
+- Automated tests verify app startup and page response.
+- Automated tests verify legal moves, rejected illegal moves, and undo.
+- Next planned deliverable is Stockfish integration or persistent online multiplayer.

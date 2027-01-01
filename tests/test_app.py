@@ -32,3 +32,47 @@ def test_sample_game_state():
     assert payload["players"]["black"]["name"] == "Stockfish"
     assert len(payload["positions"]) == 22
     assert payload["moves"][0] == {"number": 1, "white": "e4", "black": "e5"}
+
+
+def test_hot_seat_legal_move_and_undo():
+    app = create_app({"TESTING": True})
+    client = app.test_client()
+
+    created = client.post("/api/games/hot-seat")
+    assert created.status_code == 201
+
+    moved = client.post("/api/games/hot-seat/moves", json={"from": "e2", "to": "e4"})
+    assert moved.status_code == 200
+    payload = moved.get_json()
+    assert payload["accepted"] is True
+    assert payload["san"] == "e4"
+    assert payload["turn"] == "black"
+
+    undone = client.post("/api/games/hot-seat/undo")
+    assert undone.status_code == 200
+    payload = undone.get_json()
+    assert payload["accepted"] is True
+    assert payload["turn"] == "white"
+    assert payload["moves"] == []
+
+
+def test_hot_seat_rejects_illegal_move():
+    app = create_app({"TESTING": True})
+    client = app.test_client()
+    client.post("/api/games/hot-seat")
+
+    moved = client.post("/api/games/hot-seat/moves", json={"from": "e2", "to": "e5"})
+
+    assert moved.status_code == 409
+    payload = moved.get_json()
+    assert payload["accepted"] is False
+    assert payload["reason"] == "Illegal move"
+
+
+def test_hot_seat_move_requires_squares():
+    app = create_app({"TESTING": True})
+    client = app.test_client()
+
+    response = client.post("/api/games/hot-seat/moves", json={"from": "e2"})
+
+    assert response.status_code == 400
