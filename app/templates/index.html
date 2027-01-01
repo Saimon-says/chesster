@@ -73,11 +73,12 @@
 
                 <p class="game-status" id="game-status" role="status" aria-live="polite">Starting game</p>
 
-                <nav class="navigation" aria-label="Game controls">
-                    <button class="nav-button" id="undo-move" type="button" aria-label="Undo move">↶</button>
-                    <button class="nav-button" type="button" disabled aria-label="First position">|◀</button>
-                    <button class="nav-button" type="button" disabled aria-label="Next position">▶</button>
-                    <button class="nav-button" type="button" disabled aria-label="Last position">▶|</button>
+                <nav class="navigation" aria-label="Game and move navigation">
+                    <button class="nav-button" type="button" data-nav="first" aria-label="First move">|◀</button>
+                    <button class="nav-button" type="button" data-nav="previous" aria-label="Previous move">◀</button>
+                    <button class="nav-button undo-button" id="undo-move" type="button" aria-label="Undo move">↶</button>
+                    <button class="nav-button primary" type="button" data-nav="next" aria-label="Next move">▶</button>
+                    <button class="nav-button" type="button" data-nav="last" aria-label="Last move">▶|</button>
                 </nav>
             </aside>
         </main>

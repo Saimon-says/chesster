@@ -143,6 +143,20 @@ def test_game_page_includes_replay_navigation():
     assert b'data-nav="last"' in response.data
 
 
+def test_game_page_has_one_navigation_control_set():
+    app = create_app({"TESTING": True})
+
+    response = app.test_client().get("/")
+
+    assert response.status_code == 200
+    assert response.data.count(b'aria-label="Game and move navigation"') == 1
+    assert b'data-nav="first"' in response.data
+    assert b'data-nav="previous"' in response.data
+    assert b'data-nav="next"' in response.data
+    assert b'data-nav="last"' in response.data
+    assert b'aria-label="First position"' not in response.data
+
+
 def test_hot_seat_page_uses_pointer_dragging():
     app = create_app({"TESTING": True})
 
