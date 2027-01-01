@@ -8,6 +8,7 @@ let state = null;
 let selectedSquare = null;
 let boardFlipped = false;
 let autoFlip = true;
+let gameMode = 'hot-seat';
 
 function pieceMap(fen) {
     const map = {};
@@ -155,7 +156,10 @@ async function submitMove(from, to) {
         promotion = window.prompt('Promote to: queen (q), rook (r), bishop (b), knight (n)', 'q')?.toLowerCase() || 'q';
     }
 
-    const response = await fetch('/api/games/hot-seat/moves', {
+    const endpoint = gameMode === 'engine'
+        ? '/api/games/engine/moves'
+        : '/api/games/hot-seat/moves';
+    const response = await fetch(endpoint, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({from, to, promotion})
@@ -191,7 +195,8 @@ async function loadGame() {
 }
 
 async function newGame() {
-    const response = await fetch('/api/games/hot-seat', {method: 'POST'});
+    const endpoint = gameMode === 'engine' ? '/api/games/engine' : '/api/games/hot-seat';
+    const response = await fetch(endpoint, {method: 'POST'});
     state = await response.json();
     state.players = {
         white: {name: 'White', rating: '—'},
@@ -205,7 +210,10 @@ async function newGame() {
 }
 
 async function undoMove() {
-    const response = await fetch('/api/games/hot-seat/undo', {method: 'POST'});
+    const endpoint = gameMode === 'engine'
+        ? '/api/games/engine/undo'
+        : '/api/games/hot-seat/undo';
+    const response = await fetch(endpoint, {method: 'POST'});
     const payload = await response.json();
     payload.players = state.players;
     state = payload;
@@ -239,6 +247,24 @@ loadGame().then(() => {
     document.querySelector('#flip-board').addEventListener('click', () => {
         boardFlipped = !boardFlipped;
         renderBoard();
+    });
+    document.querySelector('#engine-game').addEventListener('click', async () => {
+        const response = await fetch('/api/games/engine', {method: 'POST'});
+        if (!response.ok) {
+            showStatus('Unable to start Stockfish game');
+            return;
+        }
+        state = await response.json();
+        state.players = {
+            white: {name: 'You', rating: '—'},
+            black: {name: 'Stockfish', rating: '—'}
+        };
+        gameMode = 'engine';
+        selectedSquare = null;
+        boardFlipped = false;
+        showStatus('Playing against Stockfish');
+        renderBoard();
+        renderMoves();
     });
     renderBoard();
 }).catch((error) => showStatus(error.message));

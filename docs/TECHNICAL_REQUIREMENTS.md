@@ -116,3 +116,10 @@ This shape may expand for engine and online multiplayer modes. Response payloads
 - Auto-flip is enabled by default and must remain optional and persisted in browser-local settings.
 - A manual flip control is always available and does not change server-side game state.
 - Undo and new-game actions must restore a consistent orientation from the current side to move.
+
+## Stockfish integration baseline
+
+- Stockfish is an optional local UCI engine, never an unauthenticated public API dependency.
+- Set `STOCKFISH_PATH` to the absolute path of a compatible engine executable.
+- If the setting is missing or invalid, the server returns HTTP 503 with an actionable configuration message.
+- Engine move generation must remain server-side and must validate the resulting move through `python-chess` state.

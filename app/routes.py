@@ -1,6 +1,7 @@
 import chess
 from flask import jsonify, render_template, request, session
 
+from .engine import EngineUnavailableError, find_engine_move
 from .game import HotSeatGame, deserialize_game, serialize_game
 
 
@@ -114,3 +115,83 @@ def register_routes(app):
     def get_game_state():
         game = deserialize_game(session.get("game"))
         return jsonify(fen=game.fen(), moves=game.move_history())
+
+    @app.post("/api/games/uci/move")
+    def uci_move():
+        data = request.json or {}
+        uci = data.get("uci")
+        if not uci:
+            return jsonify(error="UCI move string is required"), 400
+
+        try:
+            move = find_engine_move(uci)
+            return jsonify(move=move)
+        except EngineUnavailableError:
+            return jsonify(error="UCI engine is not available"), 503
+        except Exception as e:
+            return jsonify(error=str(e)), 500
+
+    @app.post("/api/games/engine")
+    def create_engine_game():
+        game = HotSeatGame()
+        session["engine_game"] = serialize_game(game)
+        return jsonify(serialize_game(game)), 201
+
+    @app.post("/api/games/engine/moves")
+    def submit_engine_move():
+        payload = request.get_json(silent=True) or {}
+        from_square = payload.get("from")
+        to_square = payload.get("to")
+        promotion = payload.get("promotion")
+
+        if not isinstance(from_square, str) or not isinstance(to_square, str):
+            return jsonify(accepted=False, reason="Move requires from and to squares"), 400
+
+        game = deserialize_game(session.get("engine_game"))
+        human_result = game.move(from_square.lower(), to_square.lower(), promotion)
+
+        if not human_result["accepted"]:
+            session["engine_game"] = serialize_game(game)
+            return jsonify(human_result), 409
+
+        if game.board.is_game_over():
+            session["engine_game"] = serialize_game(game)
+            return jsonify(human_result), 200
+
+        try:
+            engine_move = find_engine_move(game.board)
+        except EngineUnavailableError as error:
+            session["engine_game"] = serialize_game(game)
+            return jsonify(
+                accepted=False,
+                reason=str(error),
+                human_move=human_result,
+                **serialize_game(game),
+            ), 503
+
+        if engine_move is None:
+            session["engine_game"] = serialize_game(game)
+            return jsonify(human_result), 200
+
+        engine_san = game.board.san(engine_move)
+        game.board.push(engine_move)
+        game.move_history.append(engine_san)
+        result = serialize_game(game)
+        session["engine_game"] = serialize_game(game)
+        return jsonify(
+            accepted=True,
+            san=human_result["san"],
+            engine_move=engine_san,
+            **result,
+        )
+
+    @app.post("/api/games/engine/undo")
+    def undo_engine_move():
+        game = deserialize_game(session.get("engine_game"))
+        result = game.undo()
+        if len(game.move_history) % 2 == 1:
+            second = game.undo()
+            if second["accepted"]:
+                result = second
+        session["engine_game"] = serialize_game(game)
+        return jsonify(result)

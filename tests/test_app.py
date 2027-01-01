@@ -88,3 +88,27 @@ def test_hot_seat_page_includes_auto_flip_controls():
     assert b'id="flip-board"' in response.data
     assert b'hot-seat.js' in response.data
     assert b'game.js' not in response.data
+
+
+def test_engine_game_reports_unconfigured_stockfish(monkeypatch):
+    monkeypatch.delenv("STOCKFISH_PATH", raising=False)
+    app = create_app({"TESTING": True})
+    client = app.test_client()
+
+    created = client.post("/api/games/engine")
+    assert created.status_code == 201
+
+    moved = client.post("/api/games/engine/moves", json={"from": "e2", "to": "e4"})
+    assert moved.status_code == 503
+    payload = moved.get_json()
+    assert payload["accepted"] is False
+    assert "STOCKFISH_PATH" in payload["reason"]
+
+
+def test_game_page_includes_stockfish_control():
+    app = create_app({"TESTING": True})
+
+    response = app.test_client().get("/")
+
+    assert response.status_code == 200
+    assert b'id="engine-game"' in response.data
