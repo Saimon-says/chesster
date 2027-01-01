@@ -259,9 +259,15 @@ async function submitMove(from, to) {
         const response = await fetch(endpoint, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
+            credentials: 'same-origin',
+            cache: 'no-store',
             body: JSON.stringify({from, to, promotion})
         });
-        payload = await response.json();
+        try {
+            payload = await response.json();
+        } catch (error) {
+            throw new Error(`Server returned HTTP ${response.status}`);
+        }
     } catch (error) {
         engineThinking = false;
         document.querySelector('#board')?.classList.remove('engine-thinking');

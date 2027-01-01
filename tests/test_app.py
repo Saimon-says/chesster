@@ -167,8 +167,8 @@ def test_page_has_one_navigation_and_board_perimeter():
     assert page.data.count(b'aria-label="Game and move navigation"') == 1
     assert b'<nav' not in page.data
     assert page.data.count(b'class="navigation"') == 1
-    assert b'game.css?v=20270109' in page.data
-    assert b'hot-seat.js?v=20270109' in page.data
+    assert b'game.css?v=20270110' in page.data
+    assert b'hot-seat.js?v=20270110' in page.data
     assert css.status_code == 200
     assert b"board-wrap" in css.data
     assert b"border: 1px solid #6f94ad" in css.data
@@ -223,8 +223,8 @@ def test_page_renders_no_nav_elements():
     assert response.status_code == 200
     assert b'<nav' not in response.data
     assert response.data.count(b'class="navigation"') == 1
-    assert b'game.css?v=20270109' in response.data
-    assert b'hot-seat.js?v=20270109' in response.data
+    assert b'game.css?v=20270110' in response.data
+    assert b'hot-seat.js?v=20270110' in response.data
 
 
 def test_replay_navigation_handlers_cover_all_directions():
@@ -392,3 +392,14 @@ def test_hot_seat_undo_restores_previous_position():
     assert payload["accepted"] is True
     assert payload["turn"] == "white"
     assert payload["move_count"] == 0
+
+
+def test_move_submission_uses_same_origin_fetch():
+    app = create_app({"TESTING": True})
+
+    script = app.test_client().get("/static/hot-seat.js")
+
+    assert script.status_code == 200
+    assert b"credentials: 'same-origin'" in script.data
+    assert b"cache: 'no-store'" in script.data
+    assert b"Server returned HTTP" in script.data
