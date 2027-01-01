@@ -165,9 +165,10 @@ def test_page_has_one_navigation_and_board_perimeter():
 
     assert page.status_code == 200
     assert page.data.count(b'aria-label="Game and move navigation"') == 1
-    assert page.data.count(b'<nav') == 1
-    assert b'game.css?v=20270101' in page.data
-    assert b'hot-seat.js?v=20270101' in page.data
+    assert b'<nav' not in page.data
+    assert page.data.count(b'class="navigation"') == 1
+    assert b'game.css?v=20270102' in page.data
+    assert b'hot-seat.js?v=20270102' in page.data
     assert css.status_code == 200
     assert b"board-wrap" in css.data
     assert b"border: 1px solid #6f94ad" in css.data
@@ -212,3 +213,15 @@ def test_page_disables_html_cache():
 
     assert response.status_code == 200
     assert "no-store" in response.headers["Cache-Control"]
+
+
+def test_page_renders_no_nav_elements():
+    app = create_app({"TESTING": True})
+
+    response = app.test_client().get("/")
+
+    assert response.status_code == 200
+    assert b'<nav' not in response.data
+    assert response.data.count(b'class="navigation"') == 1
+    assert b'game.css?v=20270102' in response.data
+    assert b'hot-seat.js?v=20270102' in response.data
