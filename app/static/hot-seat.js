@@ -193,9 +193,15 @@ function goToPosition(ply) {
     updateReplayButtons();
 }
 
+function getCurrentReplayIndex() {
+    const lastIndex = state.positions?.length ? state.positions.length - 1 : 0;
+    if (replayIndex === null) return lastIndex;
+    return Math.max(0, Math.min(replayIndex, lastIndex));
+}
+
 function updateReplayButtons() {
     const lastIndex = state.positions?.length ? state.positions.length - 1 : 0;
-    const current = replayIndex ?? lastIndex;
+    const current = getCurrentReplayIndex();
     document.querySelectorAll('[data-nav]').forEach((button) => {
         const action = button.dataset.nav;
         button.disabled = action === 'first'
@@ -242,6 +248,7 @@ async function submitMove(from, to) {
     showStatus(`Move played: ${payload.san}`);
     renderBoard();
     renderMoves();
+    updateReplayButtons();
 }
 
 async function loadGame() {
@@ -335,10 +342,11 @@ loadGame().then(() => {
         showStatus('Playing against Stockfish');
         renderBoard();
         renderMoves();
+        updateReplayButtons();
     });
     document.querySelector('[data-nav="first"]').addEventListener('click', () => goToPosition(0));
-    document.querySelector('[data-nav="previous"]').addEventListener('click', () => goToPosition((replayIndex ?? state.positions.length - 1) - 1));
-    document.querySelector('[data-nav="next"]').addEventListener('click', () => goToPosition((replayIndex ?? state.positions.length - 1) + 1));
+    document.querySelector('[data-nav="previous"]').addEventListener('click', () => goToPosition(getCurrentReplayIndex() - 1));
+    document.querySelector('[data-nav="next"]').addEventListener('click', () => goToPosition(getCurrentReplayIndex() + 1));
     document.querySelector('[data-nav="last"]').addEventListener('click', () => goToPosition(state.positions.length - 1));
     updateReplayButtons();
     renderBoard();
