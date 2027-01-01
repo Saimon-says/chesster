@@ -165,6 +165,17 @@ def test_hot_seat_page_uses_pointer_dragging():
     assert response.status_code == 200
 
 
+def test_drag_start_updates_legal_move_highlights():
+    app = create_app({"TESTING": True})
+
+    response = app.test_client().get("/static/hot-seat.js")
+
+    assert response.status_code == 200
+    assert b"updateDragHighlights(squareName)" in response.data
+    assert b"move-hint" in response.data
+    assert b"capture-hint" in response.data
+
+
 def test_drag_and_drop_source_is_not_disabled_in_css():
     app = create_app({"TESTING": True})
 

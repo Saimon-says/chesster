@@ -341,6 +341,26 @@ loadGame().then(() => {
     renderBoard();
 }).catch((error) => showStatus(error.message));
 
+function clearDragHighlights() {
+    document.querySelectorAll('.square').forEach((square) => {
+        square.classList.remove('selected', 'move-hint', 'capture-hint');
+    });
+}
+
+function updateDragHighlights(squareName) {
+    const position = displayedPosition();
+    const pieces = pieceMap(position.fen);
+    document.querySelectorAll('.square').forEach((square) => {
+        square.classList.remove('selected', 'move-hint', 'capture-hint');
+        if (square.dataset.square === squareName) {
+            square.classList.add('selected');
+        }
+        if (position.legal_destinations[squareName]?.includes(square.dataset.square)) {
+            square.classList.add(pieces[square.dataset.square] ? 'capture-hint' : 'move-hint');
+        }
+    });
+}
+
 function beginPointerDrag(event, squareName, element) {
     if (replayIndex !== null && replayIndex !== state.positions.length - 1) {
         showStatus('Use Last move to return to live play');
@@ -356,6 +376,8 @@ function beginPointerDrag(event, squareName, element) {
 
     event.preventDefault();
     element.setPointerCapture(event.pointerId);
+    selectedSquare = squareName;
+    updateDragHighlights(squareName);
     pointerDrag = {
         pointerId: event.pointerId,
         from: squareName,
@@ -387,7 +409,10 @@ function endPointerDrag(event) {
     drag.element.style.zIndex = '';
     drag.element.classList.remove('dragging');
 
-    if (!drag.moved) return;
+    if (!drag.moved) {
+        ignoreClickUntil = Date.now() + 400;
+        return;
+    }
 
     ignoreClickUntil = Date.now() + 400;
     const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.square');
@@ -395,7 +420,7 @@ function endPointerDrag(event) {
         submitMove(drag.from, target.dataset.square);
     } else {
         selectedSquare = null;
-        renderBoard();
+        clearDragHighlights();
     }
 }
 
@@ -405,4 +430,6 @@ function cancelPointerDrag() {
     pointerDrag.element.style.zIndex = '';
     pointerDrag.element.classList.remove('dragging');
     pointerDrag = null;
+    selectedSquare = null;
+    clearDragHighlights();
 }
