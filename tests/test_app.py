@@ -150,10 +150,10 @@ def test_game_page_has_one_navigation_control_set():
 
     assert response.status_code == 200
     assert response.data.count(b'aria-label="Game and move navigation"') == 1
-    assert b'data-nav="first"' in response.data
-    assert b'data-nav="previous"' in response.data
-    assert b'data-nav="next"' in response.data
-    assert b'data-nav="last"' in response.data
+    assert response.data.count(b'data-nav="first"') == 1
+    assert response.data.count(b'data-nav="previous"') == 1
+    assert response.data.count(b'data-nav="next"') == 1
+    assert response.data.count(b'data-nav="last"') == 1
     assert b'aria-label="First position"' not in response.data
 
 

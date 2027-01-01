@@ -256,6 +256,7 @@ async function loadGame() {
     boardFlipped = autoFlip && state.turn === 'black';
     renderBoard();
     renderMoves();
+    updateReplayButtons();
 }
 
 async function newGame() {
@@ -272,6 +273,7 @@ async function newGame() {
     showStatus('New hot-seat game');
     renderBoard();
     renderMoves();
+    updateReplayButtons();
 }
 
 async function undoMove() {
@@ -288,6 +290,7 @@ async function undoMove() {
     showStatus(payload.accepted ? 'Move undone' : payload.reason);
     renderBoard();
     renderMoves();
+    updateReplayButtons();
 }
 
 function showStatus(message) {
