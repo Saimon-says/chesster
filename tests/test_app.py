@@ -165,7 +165,7 @@ def test_page_has_one_navigation_and_board_perimeter():
 
     assert page.status_code == 200
     assert page.data.count(b'aria-label="Game and move navigation"') == 1
-    assert page.data.count(b'<nav class="navigation"') == 1
+    assert page.data.count(b'<nav') == 1
     assert b'game.css?v=20270101' in page.data
     assert b'hot-seat.js?v=20270101' in page.data
     assert css.status_code == 200
@@ -203,3 +203,12 @@ def test_drag_and_drop_source_is_not_disabled_in_css():
     assert b"pointermove" in response.data
     assert b"pointerup" in response.data
     assert b"pointer-events: none" not in css_response.data
+
+
+def test_page_disables_html_cache():
+    app = create_app({"TESTING": True})
+
+    response = app.test_client().get("/")
+
+    assert response.status_code == 200
+    assert "no-store" in response.headers["Cache-Control"]
